@@ -1720,7 +1720,11 @@ class WebradioFSScreen_15(Screen, InfoBarSeek, HelpableScreen, InfoBarNotificati
     def web_if_exit(self):
         global onwbrScreenSaver
         onwbrScreenSaver = None
-        self.exit(True, 1)
+        if isinstance(self.session.current_dialog, wbrScreenSaver_13):  # Close the screensaver first, then exit from its callback.
+            self.session.current_dialog.callback = lambda *args: self.exit(True, 1)
+            self.session.current_dialog.close()
+        else:
+            self.exit(True, 1)
 
     def keyNumberGlobal(self, number):
         if number is not None:
