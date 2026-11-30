@@ -2212,7 +2212,7 @@ class WebradioFSScreen_15(Screen, InfoBarSeek, HelpableScreen, InfoBarNotificati
            if self.rec_timer.isActive():
                     self.rec_timer.stop()
            if self.stream_url:
-                    self.pl1 = streamplayer.play(self.stream_url)
+                    self.pl1 = streamplayer.play(self.stream_url, self.play_stream and self.play_stream["name"])
            else:
                    self.stop_stream()
         elif self.cache_list:
@@ -2223,7 +2223,7 @@ class WebradioFSScreen_15(Screen, InfoBarSeek, HelpableScreen, InfoBarNotificati
            self.record = None
            self.check_root_rec()
            if self.stream_url:
-                    self.pl1 = streamplayer.play(self.stream_url)
+                    self.pl1 = streamplayer.play(self.stream_url, self.play_stream and self.play_stream["name"])
            else:
                    self.stop_stream()
 
@@ -4215,7 +4215,7 @@ class WebradioFSScreen_15(Screen, InfoBarSeek, HelpableScreen, InfoBarNotificati
                                 self.stream_info = _("invalid service reference")
                                 self.red = "play_false"
                         else:
-                            self.pl1 = streamplayer.play(self.stream_url)
+                            self.pl1 = streamplayer.play(self.stream_url, self.play_stream and self.play_stream["name"])
 
                   if satradio:
                      self.sets["fav"] = _("PVR:")

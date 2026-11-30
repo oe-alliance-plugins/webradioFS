@@ -235,12 +235,14 @@ class StreamPlayer:
     def __onStop(self):
         self.stop()
 
-    def play(self, url):
+    def play(self, url, name=None):
         if self.is_playing:
             self.stop()
         try:
             serv = '4097:0:0:0:0:0:0:0:0:0:%s' % quote(url)
             esref = eServiceReference(serv)
+            if name:  # Show the station name instead of the URL (e.g. in OpenWebif).
+                esref.setName(name)
             self.session.nav.playService(esref)
             self.is_playing = True
         except Exception as e:
