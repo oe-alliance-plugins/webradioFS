@@ -406,12 +406,6 @@ class Streamlist:
 
         streamliste = []
         setdefaulttimeout(timeout1)
-        typ_check = "mp3"
-        status = 200  # noqa F841
-        reason = ""  # noqa F841
-        htyp = ""  # noqa F841
-        t_url = None  # noqa F841
-        conn = None  # noqa F841
         typ7 = None
         typ1 = typ
         if stream:
@@ -427,15 +421,13 @@ class Streamlist:
                     read_timer_conn = read_timer.timeout.connect(path.close)  # noqa F841
                 else:
                     read_timer.callback.append(path.close)
-                p1 = path.info().get("content-type")  # noqa F841
+                path.info().get("content-type")
                 p2 = path.geturl()
                 if p2:
                     stream = p2
                 # f7=open("/tmp/001","a")
-                # p1.json()
                 # out = path.info().json()
-                out = dict(path.info())  # noqa F841
-                # f7.write(str(out)+"\n")
+                dict(path.info())
                 # f7.write(str(path.info())+"\n")
                 # f7.close()
                 i1 = {k.lower(): v for k, v in path.info().items()}
@@ -444,13 +436,10 @@ class Streamlist:
                     if "text" in typ7:
                         stream = stream1
                     elif typ7 == "audio/x-scpls":
-                        typ_check = "pls"
                         typ = "pls"
                     elif typ7 == "audio/mpeg":
-                        typ_check = "mp3"
                         typ = "mp3"
                     elif typ7 == "audio/x-ms-wma":
-                        typ_check = "wma"  # noqa F841
                         typ = "wma"
                 read_timer.startLongTimer(timeout1)
                 linex2 = path.read(1000).decode("utf-8", "ignore")
@@ -1040,7 +1029,6 @@ class webradioFSdisplay13(Screen):
             self.picload_conn = self.picload.PictureData.connect(self.paintIconPixmapCB)
         else:
             self.picload.PictureData.get().append(self.paintIconPixmapCB)
-        z_list = ["Zeile1", "Zeile2", "Zeile3"]  # noqa F841
         if self.art == 0:
             self.label_list = []
             self.label_pos = []
@@ -1050,7 +1038,6 @@ class webradioFSdisplay13(Screen):
                 if alt != x[0].strip():
                     alt = x[0].strip()
                     if len(x) and len(alt) and num < self.zeils + 1:
-                        sl = x[0][-1:]  # noqa F841
                         if num == self.scroll_line_nr:
                             self.scroll_line = x[0]
                         if len(x[0].strip()) and (x[0].startswith("Zeile") or x[0].startswith("time")):
@@ -1730,7 +1717,7 @@ class webradioFSsetDisplay(Screen, ConfigListScreen):
     def saving(self, save_list):
         if self.art.value == 3:
             if not path.exists("/etc/ConfFS/wbrFS_display.xml"):
-                ret = copyfile(f"{plugin_path:s}/skin/wbrFS_display.xml", "/etc/ConfFS/wbrFS_display.xml")  # noqa F841
+                copyfile(f"{plugin_path:s}/skin/wbrFS_display.xml", "/etc/ConfFS/wbrFS_display.xml")
         if len(save_list):
             connection = sqlite.connect(set_file)
             connection.text_factory = str
@@ -1825,8 +1812,7 @@ class tag_read:
 
 class fav_import:
     def imp2(self, t=None, version=None, php_num=None, num=None):
-        startsets = read_settings1().reading(("prog", ""))  # [0]
-        sets_prog = startsets[0]  # noqa F841
+        read_settings1().reading(("prog", ""))
         z = None
         from sqlite3 import dbapi2 as sqlite
 

@@ -352,42 +352,48 @@ class webradioFSweb(resource.Resource):
             h.append('<body onload="load()" bgcolor="#666666" text="#FFFFFF">')
         else:
             h.append('<body bgcolor="#666666" text="#FFFFFF">')
-        h.append('<div style="width:100%">')
-        h.append(f'<div style="width:600px;{BGR}">')
-        h.append(
-            '<table width="600"><tr><td colspan="3" style="text-align:center">'
-            f'<br><img border="0" src="{IMG}webif.png"></td></tr>'
+        h.extend(
+            (
+                '<div style="width:100%">',
+                f'<div style="width:600px;{BGR}">',
+                '<table width="600"><tr><td colspan="3" style="text-align:center">'
+                f'<br><img border="0" src="{IMG}webif.png"></td></tr>',
+                '<tr><td width="200"></td><td width="200" '
+                'style="text-align:center;vertical-align:bottom"><b><i>Version: '
+                f"{escape(__version__)}</i></b></td></tr></table>",
+                '<div class="line"></div></div>',
+                f'<div style="font-size:1.4em;width:600px;text-align:center;{BGR}">',
+            )
         )
-        h.append(
-            '<tr><td width="200"></td><td width="200" '
-            'style="text-align:center;vertical-align:bottom"><b><i>Version: '
-            f"{escape(__version__)}</i></b></td></tr></table>"
-        )
-        h.append('<div class="line"></div></div>')
-        h.append(f'<div style="font-size:1.4em;width:600px;text-align:center;{BGR}">')
         if inStandby:
-            h.append("<span><b>Box in standby....</b></span><br><br>")
-            h.append(self._button("box_on", _("toggle standby"), "green", 314))
-            h.append('<span><br></span><div class="line"></div>')
+            h.extend(
+                (
+                    "<span><b>Box in standby....</b></span><br><br>",
+                    self._button("box_on", _("toggle standby"), "green", 314),
+                    '<span><br></span><div class="line"></div>',
+                )
+            )
         else:
             h.append('<div style="padding-top:3px;height:64px;padding-left:10px;float:left;width:350px">')
             if not running:
                 h.append(self._button("starten", _("start webradioFS"), "green", 313))
             else:
                 h.append(self._button("stoppen", _("exit webradioFS"), "red", 313))
-            h.append("</div>")
-            h.append(
-                '<div style="height:55px;padding-right:30px;text-align:right"><div style="height:46px;padding-top:5px">'
+            h.extend(
+                (
+                    "</div>",
+                    '<div style="height:55px;padding-right:30px;text-align:right">'
+                    '<div style="height:46px;padding-top:5px">',
+                    '<form method="post">'
+                    f'<input name="vol0" aria-label="{escape(_("Mute"))}" type="image" src="{IMG}mute.png">&nbsp;&nbsp;'
+                    f'<input name="volm" aria-label="{escape(_("Volume Down"))}" '
+                    f'type="image" src="{IMG}Leise.png">&nbsp;&nbsp;'
+                    f'<input name="volp" aria-label="{escape(_("Volume Up"))}" '
+                    f'type="image" src="{IMG}Laut.png"></form>',
+                    '<div class="fsb"><div class="fortschritt"></div></div></div></div>',
+                    '<div style="clear:left"></div><div class="line"></div></div>',
+                )
             )
-            h.append(
-                '<form method="post">'
-                f'<input name="vol0" aria-label="{escape(_("Mute"))}" type="image" src="{IMG}mute.png">&nbsp;&nbsp;'
-                f'<input name="volm" aria-label="{escape(_("Volume Down"))}" '
-                f'type="image" src="{IMG}Leise.png">&nbsp;&nbsp;'
-                f'<input name="volp" aria-label="{escape(_("Volume Up"))}" type="image" src="{IMG}Laut.png"></form>'
-            )
-            h.append('<div class="fsb"><div class="fortschritt"></div></div></div></div>')
-            h.append('<div style="clear:left"></div><div class="line"></div></div>')
             if l4l and info.get("Fav", ""):
                 self.sel_fav = info["Fav"]
             if l4l and stream and running:

@@ -234,7 +234,6 @@ def f_start(session):
 
 def autostarter():
     if session and not running:
-        run = 1  # noqa F841
         if Standby.inStandby:
             if autoTimes[0][1] == "on_from_standby":
                 Standby.inStandby.Power()
@@ -274,7 +273,7 @@ def make_autoT():
             if datetime.now() != datetime.fromtimestamp(args["datum"]):
                 active = False
                 if datetime.now() > datetime.fromtimestamp(args["datum"]):
-                    d = read_plan().deling(args["setid"])
+                    read_plan().deling(args["setid"])
         if active and args["weekdays"]:
             d = datetime.now().weekday()
             if not args["weekdays"][d]:

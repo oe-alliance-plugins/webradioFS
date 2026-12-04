@@ -3,7 +3,7 @@
 ###############################################################################
 
 # PYTHON IMPORTS
-# from builtins import Exception, ImportError, OSError, RuntimeError, UnicodeDecodeError, ValueError, bool, float, int, set, str, tuple, delattr, getattr, isinstance, len, open, round, setattr
+# from builtins import delattr, getattr, isinstance, len, open, round, setattr, Exception, ImportError, OSError, RuntimeError, UnicodeDecodeError, ValueError, bool, float, int, set, str, tuple
 from configparser import ConfigParser
 from datetime import date, datetime, timedelta
 from os import access, chdir, listdir, makedirs, mkdir, remove, rename, rmdir, unlink, walk, X_OK
@@ -17,7 +17,7 @@ from sqlite3 import dbapi2 as sqlite
 from subprocess import CalledProcessError, run
 from sys import setrecursionlimit
 from twisted.internet.reactor import callInThread
-from typing import Callable, Optional, TypedDict, Union
+from typing import Callable, Optional, TypedDict
 from urllib.parse import quote, quote_plus, unquote
 from xml.etree.ElementTree import parse as parse_xml
 
@@ -111,13 +111,10 @@ pic_urls = []
 pic_art = "png"
 listenbreite = 600
 skin_ignore = False
-with open("/var/webradioFS_debug.log", "w") as rs:
-	pass
-extplayer = False
 try:
 	extplayer = config.plugins.serviceapp.servicemp3.replace.value
 except Exception:
-	pass
+	extplayer = False
 pcfs = False
 sispmctl = False
 l4l_info = {"Station": "", "Fav": "", "Bitrate": "", "Genres": "", "rec": 0, "akt_txt": "", "art": "Group", "Logo": "",
@@ -188,14 +185,14 @@ def set_l4l():
 		l4ls = sets_view["l4l"].split(",")
 		if len(l4ls) < 30:
 			i = 0
-			set = []
+			lset = []
 			while i < 30:
 				try:
-					set.append(l4ls[i])
+					lset.append(l4ls[i])
 				except Exception:
-					set.append(l4lsa[i])
+					lset.append(l4lsa[i])
 				i += 1
-			l4ls = set
+			l4ls = lset
 		l4lR = True
 		if str(l4ls[0]) == "False":
 			L4LwbrFS = None
@@ -287,9 +284,8 @@ class stylemanager:
 					wbrfs_no_scinned = self.check_skinned(f"{s2path:s}{file1:s}")
 					if wbrfs_no_scinned is None:
 						break
-		if wbrfs_no_scinned:
-			if isfile("/etc/enigma2/skin_user.xml"):
-				wbrfs_no_scinned = self.check_skinned("/etc/enigma2/skin_user.xml")
+		if wbrfs_no_scinned and isfile("/etc/enigma2/skin_user.xml"):
+			wbrfs_no_scinned = self.check_skinned("/etc/enigma2/skin_user.xml")
 		if wbrfs_no_scinned:
 			files = (
 				f"{resolveFilename(SCOPE_CURRENT_SKIN):s}skin_user_colors.xml",
@@ -317,8 +313,6 @@ class stylemanager:
 				conf_font2 = gFont(self.c2_font[0], int(self.c2_font[1]))
 			if self.c3:
 				conf_item = int(self.c3)
-		# fontlist = [font, font_scale, conf_item, conf_font1, DPKG, skin_ext, DWide, DHoehe, wbrfs_no_scinned]
-
 	def check_skinned(self, skin_path):
 		conf = None
 		try:
@@ -356,52 +350,51 @@ class stylemanager:
 				try:
 					if x.tag == "colors":
 						colors = x
-						for x in colors:
-							if x.tag == "color" and x.get("value", "").startswith("#"):
-								dict_col[x.get("name")] = x.get("value")
+						for color in colors:
+							if color.tag == "color" and color.get("value", "").startswith("#"):
+								dict_col[color.get("name")] = color.get("value")
 					elif x.tag == "fonts":
 						fonts = x
-						for x in fonts:
-							if x.tag == "font" and x.get("name") == "Regular":
-								self.scale = int(x.get("scale", "0"))
+						for font_entry in fonts:
+							if font_entry.tag == "font" and font_entry.get("name") == "Regular":
+								self.scale = int(font_entry.get("scale", "0"))
 					elif x.tag == "windowstyle" and x.get("id") == "0":
 						windowstyle = x
-						for x in windowstyle:
-							if self.font is None and x.tag == "title":
-								font = x.get("font", "").split(";")
+						for style_entry in windowstyle:
+							if self.font is None and style_entry.tag == "title":
+								font = style_entry.get("font", "").split(";")
 								self.font = int(font[1])
-							elif x.tag == "color":
-								colorType = x.get("name")
-								farb = x.get("color")
+							elif style_entry.tag == "color":
+								color_type = style_entry.get("name")
+								farb = style_entry.get("color")
 								if not farb:
 									continue
-								if colorType == "Background":
+								if color_type == "Background":
 									if farb.startswith("#"):
 										skin_bcr = farb
 									else:
 										bcr_farb = farb
-								elif colorType == "LabelForeground":
+								elif color_type == "LabelForeground":
 									if farb.startswith("#"):
 										skin_lfr = farb
 									else:
 										lfr_farb = farb
 					elif self.c1_font is None and self.c2_font is None and (x.tag == "listboxcontent"):
 						listboxcontent = x
-						for x in listboxcontent:
-							if x.tag == "font":
-								name = x.get("name")
-								font2 = x.get("font")
+						for listbox_entry in listboxcontent:
+							if listbox_entry.tag == "font":
+								name = listbox_entry.get("name")
+								font2 = listbox_entry.get("font")
 								if name and font2:
 									if name == "config_description":
 										self.c1_font = font2.split(";")
 									elif name == "config_value":
 										self.c2_font = font2.split(";")
-							elif x.tag == "value":
-								name = x.get("name")
-								value = x.get("value")
-								if name and value:
-									if name == "config_item_height":
-										self.c3 = int(value)
+							elif listbox_entry.tag == "value":
+								name = listbox_entry.get("name")
+								value = listbox_entry.get("value")
+								if name and value and name == "config_item_height":
+									self.c3 = int(value)
 				except Exception:
 					if write_debug:
 						with open("/var/webradioFS_debug.log", "a") as rs:
@@ -553,9 +546,9 @@ class WebradioFSScreen_15(Screen, InfoBarSeek, HelpableScreen, InfoBarNotificati
 		sets_prog = sets2[6]
 		sets_view = sets2[7]
 		set_l4l()
-		sets = sets_view["displayb"].split(",")
+		display_settings = sets_view["displayb"].split(",")
 		self.display_on = True
-		if sets[0] == "2":
+		if display_settings[0] == "2":
 			self.display_on = False
 		self.new_imp = None
 		self.genre_list = ()
@@ -631,9 +624,8 @@ class WebradioFSScreen_15(Screen, InfoBarSeek, HelpableScreen, InfoBarNotificati
 			except Exception:
 				l4lR = None
 		self.wecker = 0
-		if sispmctl:
-			if "0" in sets_sismctl["start"] or "1" in sets_sismctl["start"]:
-				self.sispmctl_schalt(sets_sismctl["start"])
+		if sispmctl and "0" in sets_sismctl["start"] or "1" in sets_sismctl["start"]:
+			self.sispmctl_schalt(sets_sismctl["start"])
 		from Screens.InfoBar import InfoBar
 
 		if isinstance(InfoBar.instance, InfoBarChannelSelection):  # , InfoBarChannelSelection 27.11.2016
@@ -745,29 +737,28 @@ class WebradioFSScreen_15(Screen, InfoBarSeek, HelpableScreen, InfoBarNotificati
 		self.rec_set_list = {"art": "endless", "dauer": "0", "start_time": 0, "rec_split": True, "rec_cover": True,
 			"rec_new_dir": True, "rec_path": "/tmp", "rec_art": "endless", "pos_filter": None, "neg_filter": None, }
 		self.wbrfs_rec_BIN = None
-		if fileExists("/usr/bin/streamripper"):
-			if access("/usr/bin/streamripper", X_OK):
-				ripper_installed = True
-				try:
-					self.wbrfs_rec_BIN = "/usr/bin/streamripper"
-					self.rec_plan = False
-					self.rec_timer = eTimer()
-					self.containerwbrfs_rec = eConsoleAppContainer()
-					if sets_prog["DPKG"]:
-						self.appClosed_conn = self.containerwbrfs_rec.appClosed.connect(self.rec_stop2)
-						self.dataAvail_conn = self.containerwbrfs_rec.dataAvail.connect(self.dataAvail)
-						self.rec_timer_conn = self.rec_timer.timeout.connect(self.rec_time)
-						self.cache_timer_conn = self.rec_timer.timeout.connect(self.check_cache)
-					else:
-						self.containerwbrfs_rec.dataAvail.append(self.dataAvail)
-						self.containerwbrfs_rec.appClosed.append(self.rec_stop2)
-						self.rec_timer.timeout.get().append(self.rec_time)
-						self.cache_timer.timeout.get().append(self.check_cache)
-					if self.containerwbrfs_rec.running():
-						self.playServiceStream("http://localhost:9555")
-				except Exception:
-					pass
-		self.__event_tracker = ServiceEventTracker(
+		if fileExists("/usr/bin/streamripper") and access("/usr/bin/streamripper", X_OK):
+			ripper_installed = True
+			try:
+				self.wbrfs_rec_BIN = "/usr/bin/streamripper"
+				self.rec_plan = False
+				self.rec_timer = eTimer()
+				self.containerwbrfs_rec = eConsoleAppContainer()
+				if sets_prog["DPKG"]:
+					self.appClosed_conn = self.containerwbrfs_rec.appClosed.connect(self.rec_stop2)
+					self.dataAvail_conn = self.containerwbrfs_rec.dataAvail.connect(self.dataAvail)
+					self.rec_timer_conn = self.rec_timer.timeout.connect(self.rec_time)
+					self.cache_timer_conn = self.rec_timer.timeout.connect(self.check_cache)
+				else:
+					self.containerwbrfs_rec.dataAvail.append(self.dataAvail)
+					self.containerwbrfs_rec.appClosed.append(self.rec_stop2)
+					self.rec_timer.timeout.get().append(self.rec_time)
+					self.cache_timer.timeout.get().append(self.check_cache)
+				if self.containerwbrfs_rec.running():
+					self.playServiceStream("http://localhost:9555")
+			except Exception:
+				pass
+		self.event_tracker = ServiceEventTracker(
 			screen=self,
 			eventmap={
 				iPlayableService.evUpdatedInfo: self.__evUpdatedInfo,
@@ -968,11 +959,10 @@ class WebradioFSScreen_15(Screen, InfoBarSeek, HelpableScreen, InfoBarNotificati
 				activ = True
 				if not x[3]["active"]:
 					activ = False
-				if activ and x[3]["datum"]:
-					if date.today() != date.fromtimestamp(x[3]["datum"]):
-						activ = False
-						if date.today() > date.fromtimestamp(x[3]["datum"]):
-							d = read_plan().deling(x[3]["setid"])
+				if (activ and x[3]["datum"]) and date.today() != date.fromtimestamp(x[3]["datum"]):
+					activ = False
+					if date.today() > date.fromtimestamp(x[3]["datum"]):
+						d = read_plan().deling(x[3]["setid"])
 				if activ and x[3]["weekdays"]:
 					d = datetime.now().weekday()
 					if not x[3]["weekdays"][d]:
@@ -981,11 +971,11 @@ class WebradioFSScreen_15(Screen, InfoBarSeek, HelpableScreen, InfoBarNotificati
 					if x[3]["art"] == "select":
 						startstream = x[3]["streamid"]
 						if startstream:
-							for x in self.favoritenlist:
-								if x[1] == 0:
-									for x2 in x[2]:
+							for favorite in self.favoritenlist:
+								if favorite[1] == 0:
+									for x2 in favorite[2]:
 										if int(x2[2]) == startstream:
-											self.fav_index = self.favoritenlist.index(x)
+											self.fav_index = self.favoritenlist.index(favorite)
 											self.fav_stream = x2
 											break
 							try:
@@ -1030,15 +1020,15 @@ class WebradioFSScreen_15(Screen, InfoBarSeek, HelpableScreen, InfoBarNotificati
 		if len(self.utimers):
 			zeit = datetime.now().timestamp()
 			self.utimers.sort(key=lambda x: x[1], reverse=False)
-			x = self.utimers[0]
+			next_timer = None
 			for x in self.utimers:
-				if x[0] is not None:
-					if x[0] > int(zeit):
-						self.next_utime = (int(x[0] - int(zeit)), x)
-						break
+				next_timer = x
+				if x[0] is not None and x[0] > int(zeit):
+					self.next_utime = (int(x[0] - int(zeit)), x)
+					break
 			if startstream:
 				self.startstream = startstream
-				if x[3]["art"] == "select":
+				if next_timer is not None and next_timer[3]["art"] == "select":
 					self.next_utime = (1, self.utimers[0])
 			if self.next_utime:
 				self.plan_timer.startLongTimer(self.next_utime[0])
@@ -1089,11 +1079,8 @@ class WebradioFSScreen_15(Screen, InfoBarSeek, HelpableScreen, InfoBarNotificati
 		pngs = None
 		for stream in str_list:
 			self.ptr = None
-			if indexer is None:
-				if (self.play_stream and self.play_stream["name"] == stream[0]) or (
-					akt_stream and akt_stream == stream[1]
-				):  # "(m3u) "+self.play_stream["name"]== stream[0]:
-					a_ind = ind
+			if indexer is None and (self.play_stream and self.play_stream["name"] == stream[0]) or (akt_stream and akt_stream == stream[1]):  # "(m3u) "+self.play_stream["name"]== stream[0]:
+				a_ind = ind
 			ind += 1
 			try:
 				text3 = ""
@@ -1164,45 +1151,42 @@ class WebradioFSScreen_15(Screen, InfoBarSeek, HelpableScreen, InfoBarNotificati
 							png = pngdb
 				pngname = None
 				if len(text3) and str(akt_stream) != "db":
-					if ind < 100 and len(stream) > 7 and (self.configfile2[0] != _("PVR-Radio all")):
+					if (ind < 100 and len(stream) > 7 and (self.configfile2[0] != _("PVR-Radio all"))) and (
+						(stream[7] == "pvr" or stream[7] == "radio")
+						and sets_view["logos"] is True
+						and (sets_view["Listlogos"] is True)
+					):
+						pngname1 = None
+						pngname = (
+							"/usr/lib/enigma2/python/Plugins/Extensions/webradioFS/skin/images/wbrfsdeflogo.png"
+						)
 						if (
-							(stream[7] == "pvr" or stream[7] == "radio")
-							and sets_view["logos"] is True
-							and sets_view["Listlogos"] is True
+							stream[9] > 0
+							and sets_exp["logopath"]
+							and len(sets_exp["logopath"])
+							and exists(sets_exp["logopath"])
+						) and join(sets_exp["logopath"], f"{str(stream[9])}.png"):
+							pngname1 = join(sets_exp["logopath"], f"{str(stream[9])}.png")
+						if (pngname1 is None or not exists(pngname1)) and (
+							sets_exp["wbrfspvrpath"]
+							and len(sets_exp["wbrfspvrpath"])
+							and exists(sets_exp["wbrfspvrpath"])
 						):
-							pngname1 = None
-							pngname = (
-								"/usr/lib/enigma2/python/Plugins/Extensions/webradioFS/skin/images/wbrfsdeflogo.png"
-							)
-							if (
-								stream[9] > 0
-								and sets_exp["logopath"]
-								and len(sets_exp["logopath"])
-								and exists(sets_exp["logopath"])
-							):
-								if join(sets_exp["logopath"], f"{str(stream[9])}.png"):
-									pngname1 = join(sets_exp["logopath"], f"{str(stream[9])}.png")
-							if pngname1 is None or not exists(pngname1):
-								if (
-									sets_exp["wbrfspvrpath"]
-									and len(sets_exp["wbrfspvrpath"])
-									and exists(sets_exp["wbrfspvrpath"])
-								):
-									if stream[7] == "pvr":
-										if len(stream[6]):
-											pngname1 = join(sets_exp["wbrfspvrpath"],
-												f"{stream[6].rstrip(':').replace(':', '_'):s}.png",)
-									else:
-										if len(stream[10]):
-											pngname1 = join(
-												sets_exp["wbrfspvrpath"], stream[10].rstrip(":").replace(":", "_")
-											)  # + ".png"
-									if not pngname1 or not exists(pngname1):
-										pngname1 = join(sets_exp["wbrfspvrpath"], f"{str(stream[0])}.png")
-							if pngname1 is not None and exists(pngname1):
-								pngname = pngname1
-								if pngs is None:
-									pngs = 1
+							if stream[7] == "pvr":
+								if len(stream[6]):
+									pngname1 = join(sets_exp["wbrfspvrpath"],
+										f"{stream[6].rstrip(':').replace(':', '_'):s}.png",)
+							else:
+								if len(stream[10]):
+									pngname1 = join(
+										sets_exp["wbrfspvrpath"], stream[10].rstrip(":").replace(":", "_")
+									)  # + ".png"
+							if not pngname1 or not exists(pngname1):
+								pngname1 = join(sets_exp["wbrfspvrpath"], f"{str(stream[0])}.png")
+						if pngname1 is not None and exists(pngname1):
+							pngname = pngname1
+							if pngs is None:
+								pngs = 1
 					res.append((stream, text3, png, stream[1], stream[0], pngname))
 			except Exception as e:
 				if write_debug:
@@ -1265,6 +1249,7 @@ class WebradioFSScreen_15(Screen, InfoBarSeek, HelpableScreen, InfoBarNotificati
 		delattr(self, f"picloads{ida}")
 
 	def checkSkipShowHideLock(self):
+		# Keep the screen visible; visibility is controlled explicitly by this plugin.
 		pass
 
 	def showHelp(self):
@@ -1722,8 +1707,9 @@ class WebradioFSScreen_15(Screen, InfoBarSeek, HelpableScreen, InfoBarNotificati
 						if exists(x[2]):
 							liste2 = playlist_read(x[2])
 							if liste2 and len(liste2):
-								for x in liste2:
-									listnew.append([x[1], x[2], x[3], 0, 90 + num, 0, str([x[0], x[1], x[2]]), "Files"])
+								for nested_entry in liste2:
+									listnew.append([nested_entry[1], nested_entry[2], nested_entry[3], 0, 90 + num, 0,
+										str([nested_entry[0], nested_entry[1], nested_entry[2]]), "Files"])
 					else:
 						listnew.append([x[1], x[2], x[3], 0, 90 + num, 0, str([x[0], x[1], x[2]]), "Files"])
 			if len(listnew):
@@ -1783,12 +1769,15 @@ class WebradioFSScreen_15(Screen, InfoBarSeek, HelpableScreen, InfoBarNotificati
 				self.ok()
 
 	def mach_nix(self):
+		# No-op action used for disabled remote-control assignments.
 		pass
 
 	def red_button_long(self):
+		# Reserved for a long-press red-button action.
 		pass
 
 	def blue_long(self):
+		# Reserved for a long-press blue-button action.
 		pass
 
 	def createSummary(self):  # pyright: ignore[reportIncompatibleMethodOverride]
@@ -1813,9 +1802,8 @@ class WebradioFSScreen_15(Screen, InfoBarSeek, HelpableScreen, InfoBarNotificati
 				d_art = "info"
 				Zeile2 = self.ab_info
 			elif self.configfile2:
-				if self.e_help == "off":
-					if not self.playlist2 or self.configfile2[2] == self.playlist2[2]:
-						self["playtext"].setText(self.stream_info)
+				if self.e_help == "off" and (not self.playlist2 or self.configfile2[2] == self.playlist2[2]):
+					self["playtext"].setText(self.stream_info)
 				if self.Dateiliste or (self.configfile2[1] > 29 and self.display_art != "normal"):
 					self.wbrScreenSaver_stop()
 					self.display_art = "fav"
@@ -1860,7 +1848,7 @@ class WebradioFSScreen_15(Screen, InfoBarSeek, HelpableScreen, InfoBarNotificati
 									streamliste.append(f">> {x[0][0:20]:s}")
 								else:
 									streamliste.append(f"     {x[0]:s}")
-							txt = "\n".join(x for x in streamliste)
+							txt = "\n".join(streamliste)
 					else:
 						txt = _("Skin-Error or Favorites file faulty")
 						Zeile2 = txt
@@ -1918,7 +1906,7 @@ class WebradioFSScreen_15(Screen, InfoBarSeek, HelpableScreen, InfoBarNotificati
 								streamliste.append(f">> {x[0]:s}")  # [0:20]
 							else:
 								streamliste.append(f"     {x[0]:s}")
-						txt = "\n".join(x for x in streamliste)
+						txt = "\n".join(streamliste)
 						L4LwbrFS.add(
 							"wbrFS.05.box1",
 							{
@@ -1960,13 +1948,12 @@ class WebradioFSScreen_15(Screen, InfoBarSeek, HelpableScreen, InfoBarNotificati
 					set_display(Zeile1, Zeile2, Zeile3)
 			if self.fav_list == 2:
 				d_art = "fav"
-			if self.update_taste:
-				if (
-					self["streamlist"].getCurrent()
-					and len(self["streamlist"].getCurrent()[0]) > 6
-					and self["streamlist"].getCurrent()[0][7] == "radio"
-				):
-					self.update_taste.setText(_("Stream Actions"))
+			if self.update_taste and (
+				self["streamlist"].getCurrent()
+				and len(self["streamlist"].getCurrent()[0]) > 6
+				and (self["streamlist"].getCurrent()[0][7] == "radio")
+			):
+				self.update_taste.setText(_("Stream Actions"))
 			for cb in self.onChangedEntry:
 				cb(Zeile1, Zeile2, Zeile3, d_art, picon)
 
@@ -2193,21 +2180,20 @@ class WebradioFSScreen_15(Screen, InfoBarSeek, HelpableScreen, InfoBarNotificati
 							if self.play_stream and self["streamlist"].getCurrent()[0][0] == self.play_stream["name"]:
 								self.update_taste.setText(_("Stream Actions"))
 								self.red = "play_ok"
-						if 1 == 1:
-							self.streamvor = " "
-							self.streamnach = " "
-							self.setTitle("")
-							self.setTitle(f"{self['streamlist'].getCurrent()[0][0]:s}  ({self.configfile2[0]:s})")
-							self.stream_info = self["streamlist"].getCurrent()[0][0]
-							idx = self["streamlist"].getIndex()
-							liste = self.fav_stream_list
-							if idx > 0:
-								self.streamvor = liste[idx - 1][0]
-							if idx + 1 < len(liste):
-								self.streamnach = liste[idx + 1][0]
-							if self.display_art != "info":
-								self.display_art = "liste"
-								self.selectionChanged()
+						self.streamvor = " "
+						self.streamnach = " "
+						self.setTitle("")
+						self.setTitle(f"{self['streamlist'].getCurrent()[0][0]:s}  ({self.configfile2[0]:s})")
+						self.stream_info = self["streamlist"].getCurrent()[0][0]
+						idx = self["streamlist"].getIndex()
+						liste = self.fav_stream_list
+						if idx > 0:
+							self.streamvor = liste[idx - 1][0]
+						if idx + 1 < len(liste):
+							self.streamnach = liste[idx + 1][0]
+						if self.display_art != "info":
+							self.display_art = "liste"
+							self.selectionChanged()
 				self.display_timer.start(15000)
 
 	def importer(self):
@@ -2266,12 +2252,12 @@ class WebradioFSScreen_15(Screen, InfoBarSeek, HelpableScreen, InfoBarNotificati
 							fullpath = join(directory, name)
 							name2 = name
 							if isfile(fullpath):
-								if self.rec_set_list["neg_filter"]:
-									if search(self.rec_set_list["neg_filter"], name.lower()):
-										delx = 1
-								if self.rec_set_list["pos_filter"]:
-									if not search(self.rec_set_list["pos_filter"], name.lower()):
-										delx = 1
+								if self.rec_set_list["neg_filter"] and search(self.rec_set_list["neg_filter"], name.lower()):
+									delx = 1
+								if self.rec_set_list["pos_filter"] and (
+									not search(self.rec_set_list["pos_filter"], name.lower())
+								):
+									delx = 1
 								if delx == 0:
 									if name.startswith(" -"):
 										dat = datetime.now().strftime("%d%m%Y_%H%M")
@@ -2286,16 +2272,13 @@ class WebradioFSScreen_15(Screen, InfoBarSeek, HelpableScreen, InfoBarNotificati
 					except Exception:
 						pass
 
-	def rec_stop_a(self, answer: Union[bool, str] = True):
+	def rec_stop_a(self, answer: bool | str = True):
 		if answer:
 			self.rec_stop()
 			self.showConfigDone()
 			if self.rec_set_list["rec_art"] == "caching":
 				self.wbrfs_recClosed2("no_save")
-			elif answer == "streamswitch":
-				self.meld_screen(_("Current record keeping?"), f"webradioFS- {_('query')}", 20, "??", self.rec_stop_b,
-					True)
-			elif sets_rec["inclp_save"] == 0:
+			elif answer == "streamswitch" or sets_rec["inclp_save"] == 0:
 				self.meld_screen(_("Current record keeping?"), f"webradioFS- {_('query')}", 20, "??", self.rec_stop_b,
 					True)
 			elif sets_rec["inclp_save"] == 1:
@@ -2389,10 +2372,11 @@ class WebradioFSScreen_15(Screen, InfoBarSeek, HelpableScreen, InfoBarNotificati
 						if exists(cdr_dir):
 							for name in listdir(cdr_dir):
 								if isfile(f"{cdr_dir}/{name}"):
-									if retval == "save":
-										if self.cache_list and len(self.cache_list) > 6:
-											if self.cache_list.replace(" (1)", "") == name.replace(" (1)", ""):
-												copyfile(f"{cdr_dir}/{name}", f"{sets_rec['path']:s}{name:s}")
+									if retval == "save" and (
+										(self.cache_list and len(self.cache_list) > 6)
+										and self.cache_list.replace(" (1)", "") == name.replace(" (1)", "")
+									):
+										copyfile(f"{cdr_dir}/{name}", f"{sets_rec['path']:s}{name:s}")
 									unlink(f"{cdr_dir}/{name}")
 					except Exception as e:
 						with open("/var/webradioFS_debug.log", "a") as f:
@@ -2541,22 +2525,19 @@ class WebradioFSScreen_15(Screen, InfoBarSeek, HelpableScreen, InfoBarNotificati
 			if not search_path.endswith("/"):
 				search_path = f"{search_path:s}/"
 			if answer[1] and (not answer[0] or answer[0] == "einzel"):
-				song_liste = []
-				for name in listdir(f"{search_path:s}incomplete/"):
-					song_liste.append(name)
-				if len(song_liste) == 1:
-					if not song_liste[0].strip().startswith(" -"):
-						self.cache_list = answer[1]
-						l4l_info["rec"] = 1
-						l4l_set.set_l4l_info(l4l_info)
-						txt = answer[1]
-						if len(answer[1]) > 50:
-							txt = f"{answer[1][0:50]:s}..."
-						self["rec_pic"].show()
-						recp = resolveFilename(SCOPE_CURRENT_SKIN,
-							"/usr/lib/enigma2/python/Plugins/Extensions/webradioFS/skin/images/rec1.png",)
-						self["rec_pic"].instance.setPixmap(LoadPixmap(recp))
-						self.set_rec_text(f"{_('Saving')}: {txt:s}", "cache")
+				song_liste = list(listdir(f"{search_path:s}incomplete/"))
+				if len(song_liste) == 1 and (not song_liste[0].strip().startswith(" -")):
+					self.cache_list = answer[1]
+					l4l_info["rec"] = 1
+					l4l_set.set_l4l_info(l4l_info)
+					txt = answer[1]
+					if len(answer[1]) > 50:
+						txt = f"{answer[1][0:50]:s}..."
+					self["rec_pic"].show()
+					recp = resolveFilename(SCOPE_CURRENT_SKIN,
+						"/usr/lib/enigma2/python/Plugins/Extensions/webradioFS/skin/images/rec1.png",)
+					self["rec_pic"].instance.setPixmap(LoadPixmap(recp))
+					self.set_rec_text(f"{_('Saving')}: {txt:s}", "cache")
 			else:
 				self.set_rec_text(_("press record for save a title"), "cache")
 				self.showConfigDone()
@@ -2666,11 +2647,11 @@ class WebradioFSScreen_15(Screen, InfoBarSeek, HelpableScreen, InfoBarNotificati
 			if art == "by minutes" and dauer != "0":
 				self.time_text = int(self.rec_set_list["rec_dauer"])
 				self.rec_start()
-			elif art == "by time" and dauer > 0 and start_time > 0:
-				self.time_text = start_time
-				self.rec_plan = True
-				self.rec_timer.start(1)
-			elif art == "only switch" and start_time > 0:
+			elif (
+				art == "by time" and dauer > 0 and start_time > 0
+			) or (
+				art == "only switch" and start_time > 0
+			):
 				self.time_text = start_time
 				self.rec_plan = True
 				self.rec_timer.start(1)
@@ -2765,8 +2746,6 @@ class WebradioFSScreen_15(Screen, InfoBarSeek, HelpableScreen, InfoBarNotificati
 						self.menu_back()
 				elif self.configfile2[1] != 0:
 					self.meld_screen(_("Record only from your Favorites"), "Info", 20)
-				else:
-					pass
 
 	def rec_start2(self):
 		global l4l_info, cover_save
@@ -2795,7 +2774,7 @@ class WebradioFSScreen_15(Screen, InfoBarSeek, HelpableScreen, InfoBarNotificati
 					entf1 = (
 						" ".join(
 							findall(
-								"[A-Za-z0-9ÃƒÂ¼ÃƒÂ¤ÃƒÂ¶ÃƒÅ“Ãƒâ€žÃƒâ€“ÃƒÅ¸\\-\\+]*",
+								"[A-Za-z0-9Ã¼¤¶œ„–Ÿ+\\-]*",
 								str_verz,
 							)
 						)
@@ -3001,21 +2980,17 @@ class WebradioFSScreen_15(Screen, InfoBarSeek, HelpableScreen, InfoBarNotificati
 								unlink(fullpath)
 							elif not isdir(fullpath):
 								if len(self.cache_list) > 6:
-									if self.cache_list == name:
-										copyfile(fullpath, f"{sets_rec['path']:s}{name:s}")
-										unlink(fullpath)
-									elif len(self.cache_list) > 6 and self.cache_list == name.replace(" (1)", ""):
+									if self.cache_list in (name, name.replace(" (1)", "")):
 										copyfile(fullpath, f"{sets_rec['path']:s}{name:s}")
 										unlink(fullpath)
 								else:
 									if canz == 1:
 										if exists(fullpath):
 											unlink(fullpath)
-									elif canz > 1:
-										if exists(fullpath):
-											dtime = getmtime(fullpath)
-											if not name.endswith(".jpg"):
-												song_liste.append((dtime, fullpath, name))
+									elif canz > 1 and exists(fullpath):
+										dtime = getmtime(fullpath)
+										if not name.endswith(".jpg"):
+											song_liste.append((dtime, fullpath, name))
 						except Exception as e:
 							if write_debug:
 								debug(f"source:{str(fullpath)}\ndest:{sets_rec['path']:s}{name:s}\n{str(e)}")
@@ -3112,6 +3087,7 @@ class WebradioFSScreen_15(Screen, InfoBarSeek, HelpableScreen, InfoBarNotificati
 				self.no_cover1()
 
 	def __serviceStarted(self):
+		# The main screen does not require additional handling when playback starts.
 		pass
 
 	def RadioText(self):
@@ -3213,11 +3189,6 @@ class WebradioFSScreen_15(Screen, InfoBarSeek, HelpableScreen, InfoBarNotificati
 				self.stream_info = f"{self.play_stream['name']:s}{_(', add to fav for all functions'):s}"
 				self.selectionChanged()
 
-	def __evAudioDecodeError(self):
-		currPlay = self.session.nav.getCurrentService()
-		sAudioType = currPlay.info().getInfoString(iServiceInformation.sUser + 10)
-		self.meld_screen(_("can't decode %s streams!") % sAudioType, "Decode-Error", 20, "ERROR")
-
 	def __evPluginError(self):
 		currPlay = self.session.nav.getCurrentService()
 		message = currPlay.info().getInfoString(iServiceInformation.sUser + 12)
@@ -3225,7 +3196,7 @@ class WebradioFSScreen_15(Screen, InfoBarSeek, HelpableScreen, InfoBarNotificati
 			if self.play_stream is not None:
 				message = f"{message:s}\nName: {self.play_stream['name']:s}\nStream-Url: {self.play_stream['url']:s}\n"
 		except Exception:
-			message = message
+			pass
 		self.meld_screen(message, "Info", 30, "ERROR")
 
 	def aktual2(self):
@@ -3272,9 +3243,7 @@ class WebradioFSScreen_15(Screen, InfoBarSeek, HelpableScreen, InfoBarNotificati
 							else:
 								txt = _("Station is not currently accessible")
 							self.meld_screen(txt, "Info", 20, "ERROR")
-						elif self.configfile2[1] > 29:
-							pass
-						else:
+						elif self.configfile2[1] <= 29:
 							self.meld_screen("The resource requested is currently unavailable", "Info", 20, "ERROR")
 
 	def no_cover1(self, result=None):
@@ -3285,24 +3254,25 @@ class WebradioFSScreen_15(Screen, InfoBarSeek, HelpableScreen, InfoBarNotificati
 		currPlay = self.session.nav.getCurrentService()
 		if self["streamlist"].getCurrent() and self.stream_url:
 			if currPlay and len(self["streamlist"].getCurrent()[0]) > 2:
-				if self.configfile2[1] == 0 and self.fav_name == self.configfile2[0]:
-					if self.stream_wechsel == 1:
-						stitle = currPlay.info().getInfoString(iServiceInformation.sTagTitle)
-						sAudioType = currPlay.info().getInfoString(iServiceInformation.sTagAudioCodec)
-						tst = f"{sAudioType:s}{stitle:s}"
-						if tst and tst != "" and self.typ_failed == 0:
-							if self.update_taste:
-								self.update_taste.setText(_("Stream Actions"))
-							self.red = "play_ok"
-							self.stream_wechsel = 0
-							if self.play_stream is not None and self.play_stream["defekt"] > 0:
-								try:
-									self.db(
-										f"Update streams SET defekt=0 WHERE stream_id={self.play_stream['stream_id']};"
-									)
-									self.read_new()
-								except Exception:
-									pass
+				if (
+					self.configfile2[1] == 0 and self.fav_name == self.configfile2[0]
+				) and self.stream_wechsel == 1:
+					stitle = currPlay.info().getInfoString(iServiceInformation.sTagTitle)
+					sAudioType = currPlay.info().getInfoString(iServiceInformation.sTagAudioCodec)
+					tst = f"{sAudioType:s}{stitle:s}"
+					if tst and tst != "" and self.typ_failed == 0:
+						if self.update_taste:
+							self.update_taste.setText(_("Stream Actions"))
+						self.red = "play_ok"
+						self.stream_wechsel = 0
+						if self.play_stream is not None and self.play_stream["defekt"] > 0:
+							try:
+								self.db(
+									f"Update streams SET defekt=0 WHERE stream_id={self.play_stream['stream_id']};"
+								)
+								self.read_new()
+							except Exception:
+								pass
 			elif (
 				streamplayer is not None
 				and streamplayer.is_playing
@@ -3348,18 +3318,18 @@ class WebradioFSScreen_15(Screen, InfoBarSeek, HelpableScreen, InfoBarNotificati
 		elif self.meldung1:
 			self.meldung_back(0)
 		elif self.tv1 or self.video:
-			pass
+			return
 		elif self.red == "play_all":
 			if self.configfile2[1] == 31 or self.configfile2[1] > 89:
 				self.favoriten()
 				self["key_red2"].setText(_("Playlist"))
 			else:
-				list = ((_("Add files (selected folder) to tmp-list"), 1),
+				playlist_choices = ((_("Add files (selected folder) to tmp-list"), 1),
 					(_("Add files (selected folder+subfolder) to tmp-list"), 2), (_("Open Playlist Temp"), 3),
 					(_("Open Playlist 1"), 4), (_("Open Playlist 2"), 5), (_("Open Playlist 3"), 6),
 					(_("Open Playlist 4"), 7), (_("Open Playlist 5"), 8), (_("Clear Playlist Temp"), 9),)
 				right_site.hide()
-				self.session.openWithCallback(self.sel_playlist, ChoiceBox, title=_("Playlist menu"), list=list)
+				self.session.openWithCallback(self.sel_playlist, ChoiceBox, title=_("Playlist menu"), list=playlist_choices)
 		elif self.red == "edit":
 			self.edit()
 		elif self.red == "del_group":
@@ -3411,7 +3381,7 @@ class WebradioFSScreen_15(Screen, InfoBarSeek, HelpableScreen, InfoBarNotificati
 					self.ok()
 			elif ret == 8:
 				with open("/tmp/wbrfs_playlist", "w+") as f2:
-					pass
+					f2.truncate(0)
 			else:
 				num = ret - 1
 				if num == 0:
@@ -3486,12 +3456,12 @@ class WebradioFSScreen_15(Screen, InfoBarSeek, HelpableScreen, InfoBarNotificati
 					self.favoriten()
 				elif strsart == "pvr1":
 					for x in self.favoritenlist:
-						if x[0] == "PVR-Radio Favoriten":
+						if x[0] == _("PVR-Radio Favoriten"):
 							self.fav_index = self.favoritenlist.index(x)
 							self.pvrstartstream = stsi + 1
 				elif strsart == "pvr0":
 					for x in self.favoritenlist:
-						if x[0] == "PVR-Radio all":
+						if x[0] == _("PVR-Radio all"):
 							self.fav_index = self.favoritenlist.index(x)
 							self.pvrstartstream = stsi + 1
 				else:
@@ -3512,7 +3482,7 @@ class WebradioFSScreen_15(Screen, InfoBarSeek, HelpableScreen, InfoBarNotificati
 					self["playtext"].setText(_("Startstream-Error"))
 		if self.configfile2 and len(self.configfile2[2]) < 1:
 			for x in self.favoritenlist:
-				if x[0] == "PVR-Radio all":
+				if x[0] == _("PVR-Radio all"):
 					self.fav_index = self.favoritenlist.index(x)
 					self.favoriten()
 
@@ -3526,9 +3496,8 @@ class WebradioFSScreen_15(Screen, InfoBarSeek, HelpableScreen, InfoBarNotificati
 				self.fav_index = 0
 			self.sets["file"] = False
 			self.rec_list = False
-			if self.fav_index > 0:
-				if self.fav_index > len(self.favoritenlist) - 1:
-					self.fav_index = 0
+			if self.fav_index > 0 and self.fav_index > len(self.favoritenlist) - 1:
+				self.fav_index = 0
 			self.configfile2 = self.favoritenlist[self.fav_index]
 			self.toggel_screen()
 			art = int(self.configfile2[1])
@@ -3633,9 +3602,8 @@ class WebradioFSScreen_15(Screen, InfoBarSeek, HelpableScreen, InfoBarNotificati
 			if art == 0 or art == 1 or art > 29:
 				web_liste_streams = listnew
 			self.set_streamlist(listnew, l4l_info["Station"], None, 0)
-			if art == 0 and not len(listnew):
-				if self.blaue_taste:
-					self.blaue_taste.setText(_("Add new"))
+			if (art == 0 and (not len(listnew))) and self.blaue_taste:
+				self.blaue_taste.setText(_("Add new"))
 			try:
 				if self.configfile2[1] == 0 and (streamplayer is None or not streamplayer.is_playing):
 					self.title2 = self.configfile2[0]
@@ -3654,11 +3622,10 @@ class WebradioFSScreen_15(Screen, InfoBarSeek, HelpableScreen, InfoBarNotificati
 
 	def sel_Wechsel(self):
 		index = 0
-		if self.configfile2[1] == 0 and self.fav_stream:
-			if self.fav_stream in self.fav_stream_list:
-				index = self.fav_stream_list.index(self.fav_stream)
-				self.indexer = index
-				self["streamlist"].setIndex(index)
+		if (self.configfile2[1] == 0 and self.fav_stream) and self.fav_stream in self.fav_stream_list:
+			index = self.fav_stream_list.index(self.fav_stream)
+			self.indexer = index
+			self["streamlist"].setIndex(index)
 		self.setTitle(self.title2)
 		self.streamvor = " "
 		self.streamnach = " "
@@ -3718,9 +3685,9 @@ class WebradioFSScreen_15(Screen, InfoBarSeek, HelpableScreen, InfoBarNotificati
 								f2.readlines
 								for x2 in f2:
 									if "http:" in x2:
-										type = "mp3"
+										stream_type = "mp3"
 										if "pls" in x2:
-											type = "pls"
+											stream_type = "pls"
 										m3u_list.append(
 											(
 												x.replace(".m3u", ""),
@@ -3730,7 +3697,7 @@ class WebradioFSScreen_15(Screen, InfoBarSeek, HelpableScreen, InfoBarNotificati
 												1,
 												"",
 												x2.strip(),
-												type,
+												stream_type,
 												"",
 												128,
 												"m3u",
@@ -3821,7 +3788,6 @@ class WebradioFSScreen_15(Screen, InfoBarSeek, HelpableScreen, InfoBarNotificati
 			self.favoritenlist.extend(ext_list)
 			global web_liste_favs
 			web_liste_favs = []
-			# if alle: self.favoritenlist.append(alle)
 			web_liste_favs.append(_("No group selected"))
 			for x in self.favoritenlist:
 				if x[1] == 0 or x[1] == 1 or x[1] > 29:
@@ -3966,27 +3932,27 @@ class WebradioFSScreen_15(Screen, InfoBarSeek, HelpableScreen, InfoBarNotificati
 			and not self.video
 			and self.display_art != "info"
 			and not self.rec_list
+			and self["streamlist"].getCurrent()  # and self.configfile2[1] != 7:
 		):
-			if self["streamlist"].getCurrent():  # and self.configfile2[1] != 7:
-				play = 0
-				if (
-					streamplayer is not None
-					and streamplayer.is_playing
-					and self.play_stream is not None
-					and self.play_stream["name"] == self["streamlist"].getCurrent()[0][0]
-				):
-					play = 1
-				if self.configfile2[1] == 0:  # and self.play_stream:
-					selectedStream = self["streamlist"].getCurrent()[0]
-					if selectedStream[0] != _("no stream exist, read from database (yellow)"):
-						if self.wbrScreenSaverTimer and self.wbrScreenSaverTimer.isActive():
-							self.wbrScreenSaverTimer.stop()
-						if isinstance(selectedStream, list) or isinstance(selectedStream, tuple):
-							self.aktstop = 1
-							self.session.openWithCallback(self.read_new, Fav_edit_13, selectedStream[2], 0)
-				else:
-					self.title2 = "Info"
-					self.showInfo(play, self["streamlist"].getCurrent()[0][2])
+			play = 0
+			if (
+				streamplayer is not None
+				and streamplayer.is_playing
+				and self.play_stream is not None
+				and self.play_stream["name"] == self["streamlist"].getCurrent()[0][0]
+			):
+				play = 1
+			if self.configfile2[1] == 0:  # and self.play_stream:
+				selectedStream = self["streamlist"].getCurrent()[0]
+				if selectedStream[0] != _("no stream exist, read from database (yellow)"):
+					if self.wbrScreenSaverTimer and self.wbrScreenSaverTimer.isActive():
+						self.wbrScreenSaverTimer.stop()
+					if isinstance(selectedStream, list) or isinstance(selectedStream, tuple):
+						self.aktstop = 1
+						self.session.openWithCallback(self.read_new, Fav_edit_13, selectedStream[2], 0)
+			else:
+				self.title2 = "Info"
+				self.showInfo(play, self["streamlist"].getCurrent()[0][2])
 
 	def streamToFav(self, ignore=None):
 		stream = None
@@ -4150,26 +4116,27 @@ class WebradioFSScreen_15(Screen, InfoBarSeek, HelpableScreen, InfoBarNotificati
 					self.favoriten()
 
 	def info_check(self):
-		if not self.tv1 and not self.video and self.display_art != "info":
-			if not self.fav_list and self["streamlist"].getCurrent() is not None and (self.configfile2[1] != 7):
-				if (
-					streamplayer is not None
-					and streamplayer.is_playing
-					and self.play_stream is not None
-					and self.play_stream["name"] == self["streamlist"].getCurrent()[0][0]
-				):
-					self.showInfo(1, self["streamlist"].getCurrent()[0][2])
-				elif self.configfile2[1] > 29:
-					self.showInfo(0, self["streamlist"].getCurrent()[0][2])
-				else:
-					self.showInfo(0, self["streamlist"].getCurrent()[0][2])
+		if (not self.tv1 and (not self.video) and (self.display_art != "info")) and (
+			not self.fav_list
+			and self["streamlist"].getCurrent() is not None
+			and (self.configfile2[1] != 7)
+		):
+			if (
+				streamplayer is not None
+				and streamplayer.is_playing
+				and self.play_stream is not None
+				and self.play_stream["name"] == self["streamlist"].getCurrent()[0][0]
+			):
+				self.showInfo(1, self["streamlist"].getCurrent()[0][2])
+			elif self.configfile2[1] > 29:
+				self.showInfo(0, self["streamlist"].getCurrent()[0][2])
+			else:
+				self.showInfo(0, self["streamlist"].getCurrent()[0][2])
 
 	######################################################################
 
 	def record_ok(self, answer=None):
-		if answer is None or answer is False:
-			pass
-		else:
+		if answer is not None and answer is not False:
 			self.rec_stop_a("streamswitch")
 
 	def playpause(self, mdir=None):
@@ -4216,7 +4183,7 @@ class WebradioFSScreen_15(Screen, InfoBarSeek, HelpableScreen, InfoBarNotificati
 		except Exception:
 			pass
 		if not self.meldung1 and self.e_help != "off":
-			pass
+			meld = False
 		elif self.sorting is not None and self.configfile2[1] < 30:
 			self["playtext"].setText(_("Sort streams"))
 			if self.sorting < 0:
@@ -4271,12 +4238,13 @@ class WebradioFSScreen_15(Screen, InfoBarSeek, HelpableScreen, InfoBarNotificati
 					and (not play1[7].startswith("Dir"))
 					and (not self["streamlist"].getCurrent()[0][1].endswith(".m3u"))
 				):
-					if self.configfile2[0].startswith(_("Playlist")) and sets_audiofiles["audio_listpos"] is True:
-						if self.playlist_num < 7:
-							self.pl_nums[self.playlist_num - 1] = self.playlist2_ind
-							audio_nums = ",".join([str(i) for i in self.pl_nums])
-							sets_audiofiles["audio_listnums"] = audio_nums
-							write_settings((("audiofiles", sets_audiofiles),))
+					if (
+						self.configfile2[0].startswith(_("Playlist")) and sets_audiofiles["audio_listpos"] is True
+					) and self.playlist_num < 7:
+						self.pl_nums[self.playlist_num - 1] = self.playlist2_ind
+						audio_nums = ",".join([str(i) for i in self.pl_nums])
+						sets_audiofiles["audio_listnums"] = audio_nums
+						write_settings((("audiofiles", sets_audiofiles),))
 					if play1[1].endswith(".m3u"):
 						self.web_if_listplay((8, play1[1]))
 					else:
@@ -4363,10 +4331,7 @@ class WebradioFSScreen_15(Screen, InfoBarSeek, HelpableScreen, InfoBarNotificati
 			set_defekt = None
 			self.stream_url = None
 			self.display_timer.stop()
-			# f7=open("/tmp/001","a")
-			if int(self["streamlist"].getCurrent()[0][4]) in (7, 8):
-				pass
-			else:
+			if int(self["streamlist"].getCurrent()[0][4]) not in (7, 8):
 				if streamplayer is not None and streamplayer.is_playing:
 					streamplayer.stop()
 				self.set_rec_text(_("no recording is in progress or timer planned"), "default")
@@ -4390,7 +4355,6 @@ class WebradioFSScreen_15(Screen, InfoBarSeek, HelpableScreen, InfoBarNotificati
 						"typ": self["streamlist"].getCurrent()[0][12], "defekt": 0, "cache": 0, }
 				else:
 					self.play_stream = self.readSingleStreams(self["streamlist"].getCurrent()[0][2])
-					# f7.write(str(self.play_stream)+"\n")
 				if self.play_stream:
 					genr = self.play_stream["genre"].strip()
 					if len(self.play_stream["genre2"].strip()):
@@ -4410,29 +4374,27 @@ class WebradioFSScreen_15(Screen, InfoBarSeek, HelpableScreen, InfoBarNotificati
 						else:
 							self.stream_urls = Streamlist().streams(self.play_stream["url"], type1, sets_exp["timeout"])
 							self.errorzaehler = 0
-							# f7.write(str(self.stream_urls)+"\n")
-							if self.configfile2[1] == 0:
-								if self.stream_urls:
-									if (
-										self.stream_urls[1]
-										and type1 != self.stream_urls[1]
-										and (type1 == "pls" or type1 == "m3u")
-									):
-										type_message = _(f"Stream-Typ failed (not {type1:s}), Typ is: ")
-										self.meld_screen(
-											f"{type_message:s}{self.stream_urls[1]:s}\n{_('edit setting?'):s}",
-											f"webradioFS- {_('query')}",
-											20,
-											"??",
-											self.edit,
-											True,
-										)
+							if self.configfile2[1] == 0 and (
+								self.stream_urls
+								and (
+									self.stream_urls[1]
+									and type1 != self.stream_urls[1]
+									and (type1 == "pls" or type1 == "m3u")
+								)
+							):
+								type_message = _(f"Stream-Typ failed (not {type1:s}), Typ is: ")
+								self.meld_screen(
+									f"{type_message:s}{self.stream_urls[1]:s}\n{_('edit setting?'):s}",
+									f"webradioFS- {_('query')}",
+									20,
+									"??",
+									self.edit,
+									True,
+								)
 					streamdef = 0
 					status = _("unknown error")
 					if not self.stream_urls or not len(self.stream_urls):
 						self.red = "play_false"
-						# f7.write("not len\n")
-						# if self.update_taste: self.update_taste.setText(_("update"))
 						self.stream_info = _("not url")
 						set_defekt = _("not url")
 						streamdef = 1
@@ -4651,12 +4613,11 @@ class WebradioFSScreen_15(Screen, InfoBarSeek, HelpableScreen, InfoBarNotificati
 			pass
 		if self.aktstop == 0:
 			right_site.new_set(self.sets)
-		if not meld:
-			if not self.playlist2:
-				self.new_event()
-				self.ondisplayFinished()
-				if self.configfile2[1] not in (7, 3):
-					self.showConfigDone()
+		if not meld and (not self.playlist2):
+			self.new_event()
+			self.ondisplayFinished()
+			if self.configfile2[1] not in (7, 3):
+				self.showConfigDone()
 
 	def meld_screen(self, text="unknwown error", titel="Error", timeout=0, type1="INFO", aktion=None, default=True):
 		self.meldung1 = True
@@ -4779,16 +4740,10 @@ class WebradioFSScreen_15(Screen, InfoBarSeek, HelpableScreen, InfoBarNotificati
 			self.meld_screen(_("Discard scheduled timer?"), f"webradioFS- {_('query')}", 20, "??", self.rec_stop_c, True
 			)
 		else:
-			if self.record and self.cache_list is None:
-				self.meld_screen(_("Do you really want to stop the recording?"), f"webradioFS- {_('query')}", 20, "??",
-					self.exit_a, True,)
-			else:
-				self.exit_b(True)
+			self.exit_b(True)
 
 	def exit_b(self, answer):
-		if answer is None or answer is False:
-			pass
-		else:
+		if answer is not None and answer is not False:
 			if sets_grund["exitfrage"] and (self.configfile2 and self.configfile2[1] < 2):
 				self.meld_screen(_("Exit the program?"), f"webradioFS- {_('query')}", 10, "??", self.exit_answer, True)
 			else:
@@ -4798,9 +4753,7 @@ class WebradioFSScreen_15(Screen, InfoBarSeek, HelpableScreen, InfoBarNotificati
 		self.exit(True)
 
 	def exit_answer(self, answer):
-		if answer is None or answer is False:
-			pass
-		else:
+		if answer is not None and answer is not False:
 			self.exit(True)
 
 	def exit(self, answer=True, all_off=None):
@@ -4810,7 +4763,7 @@ class WebradioFSScreen_15(Screen, InfoBarSeek, HelpableScreen, InfoBarNotificati
 			save_startstream = f"fav,{str(self.fav_index)}"
 		if str(sets_grund["startstream1"]) == "-1" and self.play_stream:
 			if self.play_stream["typ"] == "pvr":
-				if self.fav_name == "PVR-Radio all":
+				if self.fav_name == _("PVR-Radio all"):
 					save_startstream = f"pvr0,{str(self['streamlist'].getIndex())}"
 				else:
 					save_startstream = f"pvr1,{str(self['streamlist'].getIndex())}"
@@ -4842,9 +4795,8 @@ class WebradioFSScreen_15(Screen, InfoBarSeek, HelpableScreen, InfoBarNotificati
 					if wbrfs_saver:
 						self.session.deleteDialog(wbrfs_saver)
 						wbrfs_saver = None
-					if sispmctl:
-						if "0" in sets_sismctl["exit"] or "1" in sets_sismctl["exit"]:
-							self.sispmctl_schalt(sets_sismctl["exit"])
+					if sispmctl and ("0" in sets_sismctl["exit"] or "1" in sets_sismctl["exit"]):
+						self.sispmctl_schalt(sets_sismctl["exit"])
 					try:
 						if self.tv1:
 							self.tv1 = self.session.deleteDialog(self.tv1)
@@ -4906,9 +4858,8 @@ class WebradioFSScreen_15(Screen, InfoBarSeek, HelpableScreen, InfoBarNotificati
 			self.session.nav.playService(self.oldService)
 		if self.org_vol != self.volctrl.getVolume():
 			eDVBVolumecontrol.getInstance().setVolume(self.org_vol, self.org_vol)
-			if self.org_vol > 0:
-				if eDVBVolumecontrol.getInstance().isMuted():
-					globalActionMap.actions["volumeMute"]()
+			if self.org_vol > 0 and eDVBVolumecontrol.getInstance().isMuted():
+				globalActionMap.actions["volumeMute"]()
 		if self.exit_art == "standby":
 			Notifications.AddNotification(Standby)
 		if self.exit_art == "off":
@@ -4957,14 +4908,12 @@ class WebradioFSScreen_15(Screen, InfoBarSeek, HelpableScreen, InfoBarNotificati
 			right_site.new_set(self.sets)
 
 	def schalt1(self):
-		if sispmctl:
-			if "0" in sets_sismctl["vers1"] or "1" in sets_sismctl["vers1"]:
-				self.sispmctl_schalt(sets_sismctl["vers1"])
+		if sispmctl and ("0" in sets_sismctl["vers1"] or "1" in sets_sismctl["vers1"]):
+			self.sispmctl_schalt(sets_sismctl["vers1"])
 
 	def schalt2(self):
-		if sispmctl:
-			if "0" in sets_sismctl["vers2"] or "1" in sets_sismctl["vers2"]:
-				self.sispmctl_schalt(sets_sismctl["vers2"])
+		if sispmctl and ("0" in sets_sismctl["vers2"] or "1" in sets_sismctl["vers2"]):
+			self.sispmctl_schalt(sets_sismctl["vers2"])
 
 	def sispmctl_schalt(self, sets1=None):
 		if sispmctl and sets1:
@@ -5031,17 +4980,17 @@ class WebradioFSScreen_15(Screen, InfoBarSeek, HelpableScreen, InfoBarNotificati
 				menu.append(
 					(_("Import stream-file"), self.fav_importb, _("read and import streams from *imp-file in /tmp"))
 				)
-			if self.configfile2 and len(self.configfile2):
-				if self.configfile2[1] == 0:
-					if not self.fav_list and self["streamlist"].getCurrent():
-						menu.append(
-							(
-								_("Stream Actions"),
-								self.showStreamMenu,
-								_("Selected Stream copy,move,edit,new,delete"),
-								self.showMainMenu,
-							)
-						)
+			if (self.configfile2 and len(self.configfile2)) and (
+				self.configfile2[1] == 0 and (not self.fav_list and self["streamlist"].getCurrent())
+			):
+				menu.append(
+					(
+						_("Stream Actions"),
+						self.showStreamMenu,
+						_("Selected Stream copy,move,edit,new,delete"),
+						self.showMainMenu,
+					)
+				)
 			if self.configfile2 and self.configfile2[1] < 30:
 				menu.append((_("Group tools"), self.groups_men, _("add, delete groups")))  # % u"\u0026"
 			menu.append((_("About"), self.showAbout, _("show info for plugin and contact"), self.showMainMenu))
@@ -5073,39 +5022,26 @@ class WebradioFSScreen_15(Screen, InfoBarSeek, HelpableScreen, InfoBarNotificati
 		menu = []
 		menu.append((_("Import stream-file"), self.fav_importb, _("read and import streams from *imp-file in /tmp")))
 		if exists(sets_exp["coversafepath"]):
-			menu.append((_("Show Stored Titles List"), self.extended_help, _("Show the title stored"), self.extras, 2))
-			menu.append(
-				(_("Show Stored Pictures"), self.show_pictures, _("Show the cover images stored"), self.extras)
-			)  #
-			menu.append(
+			menu.extend(
 				(
-					f"{_('Planer: '):s}{_('I make my radio day'):s}",
-					self.show_planer,
-					_("I make my radio day"),
-					self.extras,
+					(_("Show Stored Titles List"), self.extended_help, _("Show the title stored"), self.extras, 2),
+					(_("Show Stored Pictures"), self.show_pictures, _("Show the cover images stored"), self.extras),
+					(f"{_('Planer: '):s}{_('I make my radio day'):s}", self.show_planer, _("I make my radio day"),
+						self.extras),
 				)
 			)
 		if pcfs:
 			menu.append((_("Start PictureCenterFS"), self.slideshow, _("Start PictureCenterFS"), self.extras))
-		menu.append((_("Backup webradioFS Favs and settings"), None, _("Save Favorites and settings"), None, 2))
-		menu.append(
-			(_("Backup ConfFS-Dir"), None, _("Save all files for webradioFS, PictureCenterFS, PlanerFS"), None, 3)
-		)
-		menu.append(
-			(_("Restore webradioFS Favs and settings"), None, _("Restore webradioFS Favs and settings"), None, 4)
-		)
-		menu.append(
-			(_("Restore ConfFS-Dir"), None, _("Restore all files for webradioFS, PictureCenterFS, PlanerFS"), None, 5)
-		)
-		menu.append(
+		menu.extend(
 			(
-				_("Delete Stream-Picons"),
-				self.del_logos,
-				_("Delete all Picons in /etc/ConfFS/streamlogos/ (e.g. for refresh)"),
+				(_("Backup webradioFS Favs and settings"), None, _("Save Favorites and settings"), None, 2),
+				(_("Backup ConfFS-Dir"), None, _("Save all files for webradioFS, PictureCenterFS, PlanerFS"), None, 3),
+				(_("Restore webradioFS Favs and settings"), None, _("Restore webradioFS Favs and settings"), None, 4),
+				(_("Restore ConfFS-Dir"), None, _("Restore all files for webradioFS, PictureCenterFS, PlanerFS"),
+					None, 5),
+				(_("Delete Stream-Picons"), self.del_logos, _("Delete all Picons in /etc/ConfFS/streamlogos/ (e.g. for refresh)")),
+				(_("Delete Favs-File and restart"), self.del_favs, _("Delete all your favorites and make new file")),
 			)
-		)
-		menu.append(
-			(_("Delete Favs-File and restart"), self.del_favs, _("Delete all your favorites and make new file"))
 		)
 		self.menuStart(menu, _("Extras"), None, self.showMainMenu)
 
@@ -5187,17 +5123,16 @@ class WebradioFSScreen_15(Screen, InfoBarSeek, HelpableScreen, InfoBarNotificati
 		if "m3u" not in self.fav_name:
 			if sets_grund["stream_sort"] == 2:
 				menu.append((_("Sort streams"), self.sortStreams, _("Change order of streams"), self.extras))
-			menu.append((_("show genres"), self.read_g, _("show streams with genre")))
-			menu.append((_("Edit selected stream"), self.edit, _("Edit selected stream")))
-			menu.append((_("Add new stream to favorites"), self.new, _("Add new stream to favorites")))
-			menu.append(
+			menu.extend(
 				(
-					_("Autostart this Stream"),
-					self.set_startstream,
-					_("Set this stream for automatically play on plugin-start"),
+					(_("show genres"), self.read_g, _("show streams with genre")),
+					(_("Edit selected stream"), self.edit, _("Edit selected stream")),
+					(_("Add new stream to favorites"), self.new, _("Add new stream to favorites")),
+					(_("Autostart this Stream"), self.set_startstream,
+						_("Set this stream for automatically play on plugin-start")),
+					(_("Delete selected stream"), self.stream2deleteSelected, _("Delete selected stream")),
 				)
 			)
-			menu.append((_("Delete selected stream"), self.stream2deleteSelected, _("Delete selected stream")))
 		if akt == 1:
 			self.menuStart(menu, _("Tools for selected Stream"), None, self.showMainMenu)
 		else:
@@ -5325,9 +5260,9 @@ class WebradioFSScreen_15(Screen, InfoBarSeek, HelpableScreen, InfoBarNotificati
 
 	def set_startstream(self):
 		global sets_grund
-		if self.fav_name == "PVR-Radio all":
+		if self.fav_name == _("PVR-Radio all"):
 			w1 = f"pvr0,{str(self['streamlist'].getIndex())}"
-		elif self.fav_name == "PVR-Radio all":
+		elif self.fav_name == _("PVR-Radio Favoriten"):
 			w1 = f"pvr1,{str(self['streamlist'].getIndex())}"
 		elif self.play_stream is not None:
 			w1 = f"web,{str(self.play_stream['stream_id'])}"
@@ -5432,9 +5367,6 @@ class WebradioFSScreen_15(Screen, InfoBarSeek, HelpableScreen, InfoBarNotificati
 		connection2.close()
 		return Anzahl
 
-	def answer2(self):
-		pass
-
 	def del_fav_eintrag(self, num):
 		for x in self.favoritenlist:
 			if x[1] == num:
@@ -5456,19 +5388,18 @@ class WebradioFSScreen_15(Screen, InfoBarSeek, HelpableScreen, InfoBarNotificati
 	def aktual(self, stream_ok="nein", answer=None):
 		if self.rec_list or satradio or self.configfile2[1] > 29:
 			self.showConfigDone()
-		elif stream_ok is not False:
-			if (
-				self.stream_urls
-				and self.errorzaehler < len(self.stream_urls)
-				and stream_ok != "aktual"
-				and self["streamlist"].getCurrent()[0][1] == 0
-			):
-				message = (
-					f"{_('Connection attempt')} {str(self.errorzaehler + 1)} {_('of')} {str(len(self.stream_urls))}"
-				)
-				question = _("Stop trying to connect?\n(wait to check update from DB)")
-				self.meld_screen(f"{message} \n\n{question:s}", f"webradioFS- {_('query')}", 5, "??", self.aktual_back,
-					False,)
+		elif stream_ok is not False and (
+			self.stream_urls
+			and self.errorzaehler < len(self.stream_urls)
+			and (stream_ok != "aktual")
+			and (self["streamlist"].getCurrent()[0][1] == 0)
+		):
+			message = (
+				f"{_('Connection attempt')} {str(self.errorzaehler + 1)} {_('of')} {str(len(self.stream_urls))}"
+			)
+			question = _("Stop trying to connect?\n(wait to check update from DB)")
+			self.meld_screen(f"{message} \n\n{question:s}", f"webradioFS- {_('query')}", 5, "??", self.aktual_back,
+				False,)
 
 	#            else:
 	#                if self["streamlist"].getCurrent() is not None:
@@ -5527,31 +5458,31 @@ class WebradioFSScreen_15(Screen, InfoBarSeek, HelpableScreen, InfoBarNotificati
 			if self.chill_taste:
 				self.chill_taste.setText(_("Start Sleeptimer"))
 			offtimer = "starten"
-		# else:
-		#    self.meld_screen(_("Please set first volume parameters in the basic settings"),"webradioFS- "+_("Info"),20)
-
 	def showAbout(self, akt=None, args=None):
 		if self.e_help == "off":
 			self.display_art = "info"
 			self.ab_info = "About"
 			self["key_red2"].setText(_("exit"))
-			# self.versionstest=self.online_vers_check()
 			aboutlist = []
-			aboutlist.append((f"webradioFS - Version {__version__:s}", " "))
-			aboutlist.append((" ", " "))
-			aboutlist.append(("Autor: shadowrider", ""))
-			aboutlist.append(("website: github", " "))
-			aboutlist.append((" ", " "))
-			aboutlist.append((" ", " "))
+			aboutlist.extend(
+				(
+					(f"webradioFS - Version {__version__:s}", " "),
+					(" ", " "),
+					("Autor: shadowrider", ""),
+					("website: github", " "),
+					(" ", " "),
+					(" ", " "),
+				)
+			)
 			# if self.versionstest and self.versionsalter<2:
 			cursor = self.connection.cursor()
 			cursor.execute("select COUNT(*) from streams;")
-			row = cursor.fetchone()
+			cursor.fetchone()
 			s_a = self.check_max()
 			cursor.execute("select COUNT(*) from groups;")
 			row = cursor.fetchone()
 			s_g = row[0]
-			row = cursor.fetchone()
+			cursor.fetchone()
 			cursor.close()
 			inf1 = f"{_('Your have')} {str(s_a)} {_('streams in')} {str(s_g)} {_('groups')}"
 			aboutlist.append((inf1, " "))
@@ -5607,9 +5538,8 @@ class WebradioFSScreen_15(Screen, InfoBarSeek, HelpableScreen, InfoBarNotificati
 					br = _("Path:")
 				self.text_list2.append((br, s["url"]))
 			self.text_list2.append(("", ""))
-			if s and self.configfile2[1] < 30:
-				if str(s["defekt"]) != "0" and self.configfile2[1] < 10:
-					self.text_list2.append((_("saved as defect"), ""))
+			if (s and self.configfile2[1] < 30) and (str(s["defekt"]) != "0" and self.configfile2[1] < 10):
+				self.text_list2.append((_("saved as defect"), ""))
 			if self.configfile2[1] == 0:
 				currPlay = self.session.nav.getCurrentService()
 				if currPlay:
@@ -5706,13 +5636,12 @@ class WebradioFSScreen_15(Screen, InfoBarSeek, HelpableScreen, InfoBarNotificati
 
 	def wbrScreenSaver_stop(self):
 		if self.wbrScreenSaverTimer and self.wbrScreenSaverTimer.isActive():
-			if sispmctl:
-				if "0" in sets_sismctl["ssr2"] or "1" in sets_sismctl["ssr2"]:
-					sets = ""
-					for x in sets_sismctl["ssr2"]:
-						sets = f"{sets:s}{str(x)}\n"
-					with open("/tmp/sispmctlext.txt", "w") as sispmctl_file:
-						sispmctl_file.write(sets)
+			if sispmctl and ("0" in sets_sismctl["ssr2"] or "1" in sets_sismctl["ssr2"]):
+				sets = ""
+				for x in sets_sismctl["ssr2"]:
+					sets = f"{sets:s}{str(x)}\n"
+				with open("/tmp/sispmctlext.txt", "w") as sispmctl_file:
+					sispmctl_file.write(sets)
 			self.wbrScreenSaverTimer.stop()
 			self.screensaver_off = 1
 
@@ -5723,13 +5652,12 @@ class WebradioFSScreen_15(Screen, InfoBarSeek, HelpableScreen, InfoBarNotificati
 		if self.wbrScreenSaverTimer and self.wbrScreenSaverTimer.isActive():
 			self.wbrScreenSaverTimer.stop()
 		else:
-			if sispmctl:
-				if "0" in sets_sismctl["ssr1"] or "1" in sets_sismctl["ssr1"]:
-					sets = ""
-					for x in sets_sismctl["ssr1"]:
-						sets = f"{sets:s}{str(x)}\n"
-					with open("/tmp/sispmctlext.txt", "w") as sispmctl_file:
-						sispmctl_file.write(sets)
+			if sispmctl and ("0" in sets_sismctl["ssr1"] or "1" in sets_sismctl["ssr1"]):
+				sets = ""
+				for x in sets_sismctl["ssr1"]:
+					sets = f"{sets:s}{str(x)}\n"
+				with open("/tmp/sispmctlext.txt", "w") as sispmctl_file:
+					sispmctl_file.write(sets)
 		if onwbrInfoScreen and not self.tv1:
 			self.ResetwbrScreenSaverTimer()
 		elif (
@@ -5781,9 +5709,8 @@ class WebradioFSScreen_15(Screen, InfoBarSeek, HelpableScreen, InfoBarNotificati
 			if self.play_stream is not None:
 				arts = self.play_stream["sscr"].split(",")
 				art = arts[0]
-				if art != "default" and len(arts) > 1:
-					if len(arts[1]):
-						art2 = arts[1]
+				if (art != "default" and len(arts) > 1) and len(arts[1]):
+					art2 = arts[1]
 			else:
 				arts = (None, None)
 				art = "default"
@@ -5809,7 +5736,6 @@ class WebradioFSScreen_15(Screen, InfoBarSeek, HelpableScreen, InfoBarNotificati
 			elif art == "slideshow_random" or art == "slideshow_sorted":
 				if art2 and exists(art2):
 					read_sub = sets_scr["slideshow_subdirs"]
-					# dpkg=sets_prog["DPKG"]
 					filelist = file_list(art2, read_sub).Dateiliste
 					if len(filelist) > 1:
 						from .wbrfs_screensaver import wbrfs_diashow
@@ -5828,7 +5754,6 @@ class WebradioFSScreen_15(Screen, InfoBarSeek, HelpableScreen, InfoBarNotificati
 						rec_path, self.rec_set_list["rec_cover"], sets_scr["Keyword"], art, self.stream_info, logo,
 						rec_art, self.display_on,)
 			elif art == "tv":
-				# right_site.hide()
 				if self.tv1 is None:
 					self.live_tv()
 			elif art == "Play_Video":
@@ -5852,29 +5777,22 @@ class WebradioFSScreen_15(Screen, InfoBarSeek, HelpableScreen, InfoBarNotificati
 					self.standby_aktion,)
 
 	def ResetwbrScreenSaverTimer(self, exit_art="", num=None):
-#		global offtimer
 		if exit_art == "exit" and num and len(num) and num[7] == "Files":
 			self.set_streamlist(self.configfile2[2], num[1], None, None)
 		if right_site:
 			right_site.show()
 		if not self.tv1:
-			pass
-# if self.wecker == 1:
-#				self.volume_timer.stop()
-#				self.wecker=0
-#				if self.chill_taste:
-#					self.chill_taste.setText(_("Chillen"))
-#					offtimer = "starten"
 			if onwbrScreenSaver:
 				set_onwbrScreenSaver()
 			if sets_scr["timeout"] > 0 and self.screensaver_off == 0:
 				t1 = sets_scr["timeout"]
 				if self.wbrScreenSaverTimer and self.wbrScreenSaverTimer.isActive():
 					self.wbrScreenSaverTimer.stop()
-				if len(self.favoritenlist):
-					if self.configfile2 and len(self.configfile2):
-						if not satradio and self.configfile2[1] > 0 and (self.configfile2[1] < 30):
-							t1 = 300
+				if len(self.favoritenlist) and (
+					(self.configfile2 and len(self.configfile2))
+					and (not satradio and self.configfile2[1] > 0 and (self.configfile2[1] < 30))
+				):
+					t1 = 300
 				self.wbrScreenSaverTimer.startLongTimer(t1)
 			if exit_art != "":
 				self.exit_art = exit_art
@@ -6032,7 +5950,7 @@ class WebradioFSScreen_15(Screen, InfoBarSeek, HelpableScreen, InfoBarNotificati
 		elif self.wecker == 2 or zeit == 0:
 			self.wecker = 0
 			if self.standby_aktion == "wecken":
-				pass
+				return
 			elif self.standby_aktion == "standby":
 				if not onwbrScreenSaver:
 					self.power_key()
@@ -6080,7 +5998,7 @@ class WebradioFSScreen_15(Screen, InfoBarSeek, HelpableScreen, InfoBarNotificati
 	def chillmodus(self, args=None):
 		global offtimer
 		if self.rec_list or (self.fav_list and self.configfile2[1] != 30):
-			pass
+			return
 		elif self.e_help == "on":
 			if self.versionsalter > 1:
 				self.exit()
@@ -6089,7 +6007,7 @@ class WebradioFSScreen_15(Screen, InfoBarSeek, HelpableScreen, InfoBarNotificati
 		elif self.meldung1:
 			self.meldung_back(True)
 		elif self.tv1 or self.video:
-			pass
+			return
 		else:
 			if self.configfile2[1] > 29:
 				if self.auto_play:
@@ -6131,7 +6049,6 @@ class WebradioFSScreen_15(Screen, InfoBarSeek, HelpableScreen, InfoBarNotificati
 		if zeitdiff == 0:
 			self.showConfigDone(None, "aktions")
 		else:
-			# self.chill_off_timer= eTimer()
 			self.akt_volume = int(self.volctrl.getVolume())
 			self.maxV = maxV
 			if self.chill_taste:
@@ -6140,11 +6057,6 @@ class WebradioFSScreen_15(Screen, InfoBarSeek, HelpableScreen, InfoBarNotificati
 			offtimer = "chillen"
 			self.standby_aktion = "chillen"
 			self.vol_start(sets_exp["vol_auto_time"], minV, "chillen")
-
-	#    def chill_off(self):
-	#        self.volume=self.maxV
-	#        self.standby_aktion="wecken"
-	#        self.set_volume()
 
 	def power_key_long(self):
 		self.exit_art = "off"
@@ -6238,8 +6150,7 @@ class WebradioFSScreen_15(Screen, InfoBarSeek, HelpableScreen, InfoBarNotificati
 				playlists = []
 				try:
 					cursor.execute("select * from playlists;")
-					for row in cursor:
-						playlists.append(row)
+					playlists.extend(cursor)
 				except Exception:
 					cursor.execute(
 						"CREATE TABLE IF NOT EXISTS playlists "
@@ -6564,13 +6475,17 @@ class Fav_edit_13(Screen, ConfigListScreen):  # pyright: ignore[reportIncompatib
 		webradioFSConfigList.append(getConfigListEntry(_("Group:"), self.conf_group))
 		if self.neu != 3:
 			webradioFSConfigList.append(getConfigListEntry(_("URL:"), self.conf_url))
-		webradioFSConfigList.append(getConfigListEntry(_("Genre:"), self.conf_genre))
-		webradioFSConfigList.append(getConfigListEntry(_("Genre 2 (optional):"), self.conf_genre2))
-		webradioFSConfigList.append(getConfigListEntry(_("Bitrate:"), self.conf_bitrate))
-		webradioFSConfigList.append(getConfigListEntry(_("Typ (mp3, pls, ogg....):"), self.conf_typ))
-		webradioFSConfigList.append(getConfigListEntry(_("Volume:"), self.conf_volume))
-		webradioFSConfigList.append(getConfigListEntry(_("Screensaver:"), self.conf_sscr))
-		webradioFSConfigList.append(getConfigListEntry(_("Automatically caching Tracks"), self.conf_cache))
+		webradioFSConfigList.extend(
+			(
+				getConfigListEntry(_("Genre:"), self.conf_genre),
+				getConfigListEntry(_("Genre 2 (optional):"), self.conf_genre2),
+				getConfigListEntry(_("Bitrate:"), self.conf_bitrate),
+				getConfigListEntry(_("Typ (mp3, pls, ogg....):"), self.conf_typ),
+				getConfigListEntry(_("Volume:"), self.conf_volume),
+				getConfigListEntry(_("Screensaver:"), self.conf_sscr),
+				getConfigListEntry(_("Automatically caching Tracks"), self.conf_cache),
+			)
+		)
 		if self.conf_sscr.value == "Play_Video":
 			webradioFSConfigList.append(getConfigListEntry(_("Screensaver Video:"), self.conf_wbrvideofile))
 		elif self.conf_sscr.value == "slideshow_sorted" or self.conf_sscr.value == "slideshow_random":
@@ -6647,9 +6562,9 @@ class Fav_edit_13(Screen, ConfigListScreen):  # pyright: ignore[reportIncompatib
 			self.cur = self["config"].getCurrent()
 			self.cur = self.cur and self.cur[1]
 			if self.cur == self.conf_typ:
-				list = [("mp3", "mp3"), ("pls", "pls"), ("m3u", "m3u"), ("ogg", "ogg"), ("aac", "aac"), ("mms", "mms"),
+				type_choices = [("mp3", "mp3"), ("pls", "pls"), ("m3u", "m3u"), ("ogg", "ogg"), ("aac", "aac"), ("mms", "mms"),
 					("wma", "wma"), ("mpd", "mpd"),]
-				self.session.openWithCallback(self.list_wahl, ChoiceBox, title=_("Select typ"), list=list)
+				self.session.openWithCallback(self.list_wahl, ChoiceBox, title=_("Select typ"), list=type_choices)
 			elif self.cur == self.conf_wbrvideofile:
 				self.session.openWithCallback(self.vid_wahl, wbrfs_filelist)
 			elif self.cur == self.conf_pic_dir:
@@ -6698,9 +6613,8 @@ class Fav_edit_13(Screen, ConfigListScreen):  # pyright: ignore[reportIncompatib
 			self.conf_wbrvideofile.value = args[0]
 
 	def list_wahl(self, auswahl):
-		if auswahl is not None:
-			if self.cur == self.conf_typ:
-				self.conf_typ.value = auswahl[1]
+		if auswahl is not None and self.cur == self.conf_typ:
+			self.conf_typ.value = auswahl[1]
 
 	def save(self):
 		if self.meldung1:
@@ -7008,14 +6922,14 @@ class WebradioFSSetup_13(Screen, ConfigListScreen):  # pyright: ignore[reportInc
 			self.logo = f"{plugin_path}/skin/images/webradiofs.png"
 			if len(lcd_sets) < 30:
 				i = 0
-				set = []
+				lcd_settings = []
 				while i < 30:
 					try:
-						set.append(lcd_sets[i])
+						lcd_settings.append(lcd_sets[i])
 					except Exception:
-						set.append(l4lsa[i])
+						lcd_settings.append(l4lsa[i])
 					i += 1
-				lcd_sets = set
+				lcd_sets = lcd_settings
 			self.lcd_on = NoSave(ConfigYesNo(default=str2bool(lcd_sets[0])))
 			self.lcd_nr = NoSave(ConfigInteger(default=int(lcd_sets[1]), limits=(0, 10)))
 			AlignType = [(0, _("left")), (1, _("center")), (2, _("right")), ("5%", _("5%")), ("10%", _("10%")),
@@ -7086,9 +7000,8 @@ class WebradioFSSetup_13(Screen, ConfigListScreen):  # pyright: ignore[reportInc
 			for row in cursor:
 				if row[2] == 0:
 					self.stream_liste.append((row[1], row[0]))
-					if sets_grund["startstream1"] > 0:
-						if int(row[1]) == sets_grund["startstream1"]:
-							dfe = row[1]
+					if sets_grund["startstream1"] > 0 and int(row[1]) == sets_grund["startstream1"]:
+						dfe = row[1]
 			cursor.close()
 			connection.commit()
 		self.stream_liste.sort(key=lambda x: x[1].lower())
@@ -7329,11 +7242,10 @@ class WebradioFSSetup_13(Screen, ConfigListScreen):  # pyright: ignore[reportInc
 								)
 							)
 						else:
-							if self.screensaver_art.value != "no picture":
-								if self.screensaver_art.value == "theme_images":
-									self.list.append(
-										getConfigListEntry(_("Keyword(s) for Picture:"), self.wbrSSKeyword)
-									)
+							if self.screensaver_art.value != "no picture" and self.screensaver_art.value == "theme_images":
+								self.list.append(
+									getConfigListEntry(_("Keyword(s) for Picture:"), self.wbrSSKeyword)
+								)
 					elif self.screensaver_art.value == "pcfs_slideshow":
 						self.list.append(getConfigListEntry(_("Slideshow Path:"), self.wbrslideshowpath))
 		elif self.abteil == "rec":
@@ -7590,7 +7502,7 @@ class WebradioFSSetup_13(Screen, ConfigListScreen):  # pyright: ignore[reportInc
 					("rec", sets_rec),
 				)
 			)
-		elif self.abteil == "moduls":
+		elif self.abteil in ("moduls", "opt"):
 			sets_opt = {"rec": self.opt_rec.value, "views": sets_opt["views"], "expert": sets_opt["expert"],
 				"scr": self.opt_scr.value, "lcr": self.opt_lcr.value, "audiofiles": self.opt_audfile.value,
 				"display": self.opt_display.value, "tasten": self.opt_tasten.value, "sispmctl": self.opt_sispmctl.value,
@@ -7611,12 +7523,6 @@ class WebradioFSSetup_13(Screen, ConfigListScreen):  # pyright: ignore[reportInc
 				"cover": self.rec_cover.value, "anzeige": self.rec_anzeige.value, "inclp_save": self.inclp_save.value,
 				"rec_caching_dir": self.rec_caching_dir.value, }
 			write_settings((("rec", sets_rec),))
-		elif self.abteil == "opt":
-			sets_opt = {"rec": self.opt_rec.value, "views": sets_opt["views"], "expert": sets_opt["expert"],
-				"scr": self.opt_scr.value, "lcr": self.opt_lcr.value, "audiofiles": self.opt_audfile.value,
-				"display": self.opt_display.value, "tasten": self.opt_tasten.value, "sispmctl": self.opt_sispmctl.value,
-			}
-			write_settings((("opt", sets_opt),))
 		elif self.abteil == "audiofiles":
 			sets_audiofiles = {"audiopath": self.audiopath.value, "subdirs": self.audio_subdirs.value,
 				"autoplay": self.audio_autoplay.value, "sort": self.audio_sort.value,
@@ -7648,9 +7554,6 @@ class WebradioFSSetup_13(Screen, ConfigListScreen):  # pyright: ignore[reportInc
 		else:
 			right_site.show()
 		self.close(True, "tools")
-
-	def leer(self):
-		pass
 
 	def press_ok(self):
 		testcol = 0
@@ -7758,26 +7661,25 @@ class WebradioFSSetup_13(Screen, ConfigListScreen):  # pyright: ignore[reportInc
 
 	def callAuswahl(self, path):
 		right_site.show()
-		if path is not None:
-			if exists(path):
-				if self["config"].getCurrent()[1] != self.favpath:
-					self["config"].getCurrent()[1].value = path
-				else:
-					try:
-						if self["config"].getCurrent()[1] == self.favpath:
-							if fileExists(f"{path:s}/webradioFS_favs.db"):
-								self["config"].getCurrent()[1].value = path
-							else:
-								self.tmp_path = path
-								self.session.openWithCallback(self.u_path, MessageBox, _("Create a new subdirectory?"),
-									MessageBox.TYPE_YESNO)
+		if path is not None and exists(path):
+			if self["config"].getCurrent()[1] != self.favpath:
+				self["config"].getCurrent()[1].value = path
+			else:
+				try:
+					if self["config"].getCurrent()[1] == self.favpath:
+						if fileExists(f"{path:s}/webradioFS_favs.db"):
+							self["config"].getCurrent()[1].value = path
 						else:
 							self.tmp_path = path
 							self.session.openWithCallback(self.u_path, MessageBox, _("Create a new subdirectory?"),
 								MessageBox.TYPE_YESNO)
-					except Exception:
-						self.session.open(MessageBox, f"{_('Path')}\n{path:s}\n {_('not writable!'):s}",
-							MessageBox.TYPE_ERROR)
+					else:
+						self.tmp_path = path
+						self.session.openWithCallback(self.u_path, MessageBox, _("Create a new subdirectory?"),
+							MessageBox.TYPE_YESNO)
+				except Exception:
+					self.session.open(MessageBox, f"{_('Path')}\n{path:s}\n {_('not writable!'):s}",
+						MessageBox.TYPE_ERROR)
 
 	def u_path(self, answer):
 		if answer is True:
@@ -7800,22 +7702,16 @@ class WebradioFSSetup_13(Screen, ConfigListScreen):  # pyright: ignore[reportInc
 	def path_wahl(self):
 		text = _("Please select Path")
 		if self["config"].getCurrent()[1] == self.favpath:
-			# savepath = self.favpath.value
 			text = _("Please select Save-Path for favorites...")
 		elif self["config"].getCurrent()[1] == self.coversafepath:
-			# savepath = self.coversafepath.value
 			text = _("Please select Save-Path for cover and titles...")
 		elif self["config"].getCurrent()[1] == self.logopath:
-			# savepath = self.logopath.value
 			text = _("Please select path for stream-logos...")
 		elif self["config"].getCurrent()[1] == self.wbrfspvrpath:
-			# savepath = self.wbrfspvrpath.value
 			text = _("Please select your image picon-path...")
 		elif self["config"].getCurrent()[1] == self.audiopath:
-			# savepath = self.audiopath.value
 			text = _("Please select startpath for audiofiles...")
 		elif self["config"].getCurrent()[1] == self.rec_caching_dir:
-			# savepath = self.rec_caching_dir.value
 			text = _("Please select path for caching...")
 		right_site.hide()
 		self.session.openWithCallback(self.callAuswahl, SaveLocationBox, text, "", "/",
@@ -8018,7 +7914,7 @@ class wbrScreenSaver_13(Screen, HelpableScreen, InfoBarNotifications):
 		self.display_text = f"webradioFS  --  {str(self.sender)}"
 		self.cover_time = 0
 		self.timewidget = ""
-		self.__event_tracker = ServiceEventTracker(
+		self.event_tracker = ServiceEventTracker(
 			screen=self,
 			eventmap={
 				iPlayableService.evUpdatedInfo: self.__mevUpdatedInfo,
@@ -8223,7 +8119,7 @@ class wbrScreenSaver_13(Screen, HelpableScreen, InfoBarNotifications):
 					if self.stitle is None:
 						self.stitle = self.sender
 			elif self.playlist:
-				Title1 = currPlay.info().getInfoString(iServiceInformation.sTagTitle).replace("_", " ")  # .strip()
+				Title1 = currPlay.info().getInfoString(iServiceInformation.sTagTitle).replace("_", " ")
 				sArtist = currPlay.info().getInfoString(iServiceInformation.sTagArtist)
 				tags = None
 				from .wbrfs_funct import tag_read
@@ -8231,7 +8127,7 @@ class wbrScreenSaver_13(Screen, HelpableScreen, InfoBarNotifications):
 				tags = tag_read().read_tags(self.playlist[1][self.num - 1][1])
 				r = 0
 				if tags:
-					if tags[0]:  # mcover=tags[0]
+					if tags[0]:
 						with open("/tmp/.wbrfs_pic", "wb") as coverArtFile:
 							coverArtFile.write(tags[0])
 						mcover = 1
@@ -8339,16 +8235,14 @@ class wbrScreenSaver_13(Screen, HelpableScreen, InfoBarNotifications):
 						begr = ("murl&quot;:&quot;", "&amp;")
 					else:
 						return
-					founds = 1
 					laenge = len(result)
-					while founds and startPos < laenge and i < anz:
+					while startPos < laenge and i < anz:
 						url1 = ""
 						bfoundPos = result.find(begr[0], startPos)
 						if bfoundPos == -1:
-							anz = 100
 							break
 						bfoundPos2 = result.find(begr[1], bfoundPos + 1)
-						if bfoundPos != -1 and bfoundPos2 != -1:
+						if bfoundPos2 != -1:
 							if sets_grund["picsearch"] == "var1":
 								url1 = result[bfoundPos + 5: bfoundPos2 - 9]
 							else:
@@ -8649,7 +8543,6 @@ class wbrScreenSaver_13(Screen, HelpableScreen, InfoBarNotifications):
 		r_color = int(self.random_color)
 		if r_color > 0:
 			RGB = (0, 0, 0)
-			tf = None  # noqa F841
 			tfs = None
 			COL = ""
 			if r_color > 1:
@@ -8720,7 +8613,6 @@ class wbrScreenSaver_13(Screen, HelpableScreen, InfoBarNotifications):
 						t00 = f" **{_('recording in progress')} ..."
 				text01 = f"{uhrzeit:s}{t00:s}{self.timewidget:s}"
 				self["display_time"].setText(text01)
-				titeltext = f"{uhrzeit:s}\n{self.title2:s}"  # noqa F841
 			if self.saver_art == "no big" or not self.zeige_bilder:
 				self.big_cover = 0
 			if self.saver_art == "Show_logo":
@@ -8900,14 +8792,12 @@ class file_list:
 						fullpath = join(directory, name)
 						if not name.startswith(".") and not fullpath.startswith("."):
 							if isfile(fullpath) and getsize(fullpath) > 0:
-								if art is None:
-									if name.lower().endswith(
-										(".jpg", "jpeg", "jpe", "bmp", "png")
-									) and not name.startswith("."):
-										self.Dateiliste2.append((fullpath, name, "all", True, "file"))
-								if art == "rec":
-									if name.lower().endswith(".mp3") and not name.startswith("."):
-										self.Dateiliste2.append((fullpath, name, "all", True, "file"))
+								if art is None and (
+									name.lower().endswith((".jpg", "jpeg", "jpe", "bmp", "png")) and (not name.startswith("."))
+								):
+									self.Dateiliste2.append((fullpath, name, "all", True, "file"))
+								if art == "rec" and (name.lower().endswith(".mp3") and (not name.startswith("."))):
+									self.Dateiliste2.append((fullpath, name, "all", True, "file"))
 							elif isdir(fullpath):
 								if subdirs1 is True:
 									directories.append(fullpath)
@@ -9017,23 +8907,27 @@ class rec_menu_13(Screen, ConfigListScreen):  # pyright: ignore[reportIncompatib
 		self["config"].setList(self.list)
 
 	def refresh(self):
-		list = []
-		list.append(getConfigListEntry(_("These settings are only for this one recording!")))
-		list.append(getConfigListEntry(_("(Help press for explanations)")))
-		list.append(getConfigListEntry(_(" ")))
-		list.append(getConfigListEntry(f"{_('Stream-Name: '):s}{self.stream[0]:s}"))
+		config_entries = []
+		config_entries.extend(
+			(
+				getConfigListEntry(_("These settings are only for this one recording!")),
+				getConfigListEntry(_("(Help press for explanations)")),
+				getConfigListEntry(_(" ")),
+				getConfigListEntry(f"{_('Stream-Name: '):s}{self.stream[0]:s}"),
+			)
+		)
 		if int(self.stream[2]) > 0:
-			list.append(getConfigListEntry(_("the sender does not allow recording")))
-		list.append(getConfigListEntry(_(" ")))
-		list.append(getConfigListEntry(_("timing art"), self.timed))
+			config_entries.append(getConfigListEntry(_("the sender does not allow recording")))
+		config_entries.append(getConfigListEntry(_(" ")))
+		config_entries.append(getConfigListEntry(_("timing art"), self.timed))
 		if self.timed.value == "by minutes":
-			list.append(getConfigListEntry(_("Recording len (minutes)"), self.minutes))
+			config_entries.append(getConfigListEntry(_("Recording len (minutes)"), self.minutes))
 		elif self.timed.value == "by time" or self.timed.value == "only switch":
-			list.append(getConfigListEntry(_("Start-time:"), self.startTime))
+			config_entries.append(getConfigListEntry(_("Start-time:"), self.startTime))
 		if self.timed.value == "by time":
-			list.append(getConfigListEntry(_("End-time:"), self.endTime))
+			config_entries.append(getConfigListEntry(_("End-time:"), self.endTime))
 		if self.timed.value != "only switch":
-			list.extend(
+			config_entries.extend(
 				(
 					getConfigListEntry(_("Path for record"), self.rec_path),
 					getConfigListEntry(_("Make subdir for record"), self.subdir),
@@ -9041,7 +8935,7 @@ class rec_menu_13(Screen, ConfigListScreen):  # pyright: ignore[reportIncompatib
 				)
 			)
 			if self.rec_split.value:
-				list.extend(
+				config_entries.extend(
 					(
 						getConfigListEntry(_(" ")),
 						getConfigListEntry(_("experimental:")),
@@ -9049,7 +8943,7 @@ class rec_menu_13(Screen, ConfigListScreen):  # pyright: ignore[reportIncompatib
 						getConfigListEntry(_("Not recording when in title"), self.neg_filter),
 					)
 				)
-		self.list = list
+		self.list = config_entries
 
 	def press_help(self):
 		help_text = None
@@ -9100,9 +8994,8 @@ class rec_menu_13(Screen, ConfigListScreen):  # pyright: ignore[reportIncompatib
 
 	def callAuswahl(self, path):
 		right_site.show()
-		if path is not None:
-			if exists(path):
-				self["config"].getCurrent()[1].value = path
+		if path is not None and exists(path):
+			self["config"].getCurrent()[1].value = path
 
 	def path_wahl(self):
 		savepath = sets_exp["coversafepath"]
@@ -9263,19 +9156,17 @@ class file_list2:
 						if name and (not name.startswith(".")) and (not name.startswith("@")):
 							fullpath = join(directory, name)
 							if isfile(fullpath) and getsize(fullpath) > 0:
-								if name.lower().endswith(typ_list):
-									if not search or search in name.lower():
-										name2 = fullpath.split("/")[-1]
-										if all == "fi2":
-											self.Dateiliste2.append((name, fullpath))
-											fi_num += 1
-										elif all != "fo":
-											self.Dateiliste2.append((name, fullpath, name2, 0, num, 0, 0, "Files"))
+								if name.lower().endswith(typ_list) and (not search or search in name.lower()):
+									name2 = fullpath.split("/")[-1]
+									if all == "fi2":
+										self.Dateiliste2.append((name, fullpath))
+										fi_num += 1
+									elif all != "fo":
+										self.Dateiliste2.append((name, fullpath, name2, 0, num, 0, 0, "Files"))
 							elif isdir(fullpath):
-								if search and all != "fi" and all != "fi2":
-									if search in name.lower():
-										name2 = fullpath.split("/")[-1]
-										self.Dateiliste.append((name, f"{fullpath:s}/", name2, 0, num, 0, 0, "Dir"))
+								if (search and all != "fi" and (all != "fi2")) and search in name.lower():
+									name2 = fullpath.split("/")[-1]
+									self.Dateiliste.append((name, f"{fullpath:s}/", name2, 0, num, 0, 0, "Dir"))
 								if all and (u_dir or search):
 									directories.append(fullpath)
 									if all == "fi2":
@@ -9377,12 +9268,16 @@ class play_settings(Screen, ConfigListScreen):  # pyright: ignore[reportIncompat
 		self["config"].setList(self.list)
 
 	def refresh(self):
-		list = []
-		list.append(getConfigListEntry(_("Set permanently"), self.fest))
-		list.append(getConfigListEntry(_("Play random"), self.random))
-		list.append(getConfigListEntry(_("Play files from sub-dirs"), self.subdirs))
-		list.append(getConfigListEntry(_("Auto play endless"), self.audio_schleife))
-		self.list = list
+		config_entries = []
+		config_entries.extend(
+			(
+				getConfigListEntry(_("Set permanently"), self.fest),
+				getConfigListEntry(_("Play random"), self.random),
+				getConfigListEntry(_("Play files from sub-dirs"), self.subdirs),
+				getConfigListEntry(_("Auto play endless"), self.audio_schleife),
+			)
+		)
+		self.list = config_entries
 
 	def press_ok(self):
 		global a_sort, a_schleife, random_pic, u_dir, subdirs_pic, sets_audiofiles
@@ -9673,14 +9568,6 @@ class Cover(Pixmap):
 		self.updateIcon()
 
 	def applySkin(self, desktop, screen):
-		noCoverFile = None
-		if self.skinAttributes is not None:
-			for attrib, value in self.skinAttributes:
-				if attrib == "pixmap":
-					noCoverFile = value
-					break
-		if noCoverFile is None:
-			noCoverFile = def_pic
 		return Pixmap.applySkin(self, desktop, screen)
 
 	def onShow(self):
@@ -9811,9 +9698,6 @@ def grab(sender="", sTitle=None):
 		sTitle = sTitle.replace(":", "").replace("-", " ").replace("(", " ").replace(")", " ").split()
 		sTitle = "+".join(sTitle)
 		url = Codierung(sTitle, sender)  # .encode("latin","ignore")
-		# f=open("/tmp/001","w")
-		# f.write(str(url)+"\n")
-		# f.close()
 		if url:
 			user_agent = (
 				"Mozilla/5.0 (Macintosh; U; Intel Mac OS X 10_6_4; en-US) "
@@ -9834,14 +9718,12 @@ def grab2(result):
 			if sets_grund["picsearch"] == "var1":
 				begr = ('src="', "</div>")
 			elif sets_grund["picsearch"] == "var2":
-				# begr=("murl","md5")
 				begr = ("murl&quot;:&quot;", "&amp;")
 			else:
 				return
 			while startPos < len(result) and anz < 10:
 				bfoundPos = result.find(begr[0], startPos)
 				if bfoundPos == -1:
-					anz = 100
 					break
 				bfoundPos2 = result.find(begr[1], bfoundPos)
 				if bfoundPos != -1 and bfoundPos2 != -1:
@@ -9865,11 +9747,10 @@ def grab2(result):
 				if not len(url1) or "blogspot" in url1 or "logos.tmdb" in url1:
 					url1 = ""
 				else:
-					if url1 not in pic_urls:
-						if url1.startswith("http"):
-							url1 = url1.replace("&amp;", "&").replace("%25", "%")
-							pic_urls.append(url1)
-							anz += 1
+					if url1 not in pic_urls and url1.startswith("http"):
+						url1 = url1.replace("&amp;", "&").replace("%25", "%")
+						pic_urls.append(url1)
+						anz += 1
 				startPos = bfoundPos2 + 10
 		elif sets_grund["picsearch"] == "var3":
 			bfoundPos = result.find("artworkUrl100")
@@ -9877,7 +9758,7 @@ def grab2(result):
 				bfoundPos2 = result.find(', "', bfoundPos + 1)
 				if bfoundPos != -1 and bfoundPos2 != -1:
 					url = result[bfoundPos + 16: bfoundPos2 - 1]
-					if (url.startswith("http://") or url.startswith("https://")) and url.lower().endswith(
+					if url.startswith(("http://", "https://")) and url.lower().endswith(
 						(".jpg", ".jpeg")
 					):
 						pic_urls.append(url)
@@ -9924,17 +9805,15 @@ def pic_show(result=None, pic=None):
 		with open("/tmp/.wbrfs_pic", "wb") as coverArtFile:
 			coverArtFile.write(pic)
 	elif result != "noPic":
-		if sets_rec["cover"]:
-			if l4l_info["rec"] and result != "noPic" and onwbrScreenSaver is None:
-				sp = sets_exp["coversafepath"]  # noqa F841
-				if cover_save["cache"]:
-					for name in listdir(f"{cover_save['path']:s}incomplete/"):
-						if not name.startswith(" - ."):
-							pname = name.replace(".mp3", ".jpg")
-							copyfile("/tmp/.wbrfs_pic", f"{cover_save['path']:s}{pname:s}")
-				else:
-					if cover_save["titel"]:
-						copyfile("/tmp/.wbrfs_pic", f"{sets_exp['coversafepath']:s}{cover_save['titel']:s}.jpg")
+		if sets_rec["cover"] and (l4l_info["rec"] and result != "noPic" and (onwbrScreenSaver is None)):
+			if cover_save["cache"]:
+				for name in listdir(f"{cover_save['path']:s}incomplete/"):
+					if not name.startswith(" - ."):
+						pname = name.replace(".mp3", ".jpg")
+						copyfile("/tmp/.wbrfs_pic", f"{cover_save['path']:s}{pname:s}")
+			else:
+				if cover_save["titel"]:
+					copyfile("/tmp/.wbrfs_pic", f"{sets_exp['coversafepath']:s}{cover_save['titel']:s}.jpg")
 	else:
 		p = None
 	if onwbrScreenSaver is None:
@@ -9942,9 +9821,9 @@ def pic_show(result=None, pic=None):
 
 
 class planer_list(Screen):
-	def __init__(self, session, stream_liste=[]):
+	def __init__(self, session, stream_liste=None):
 		self.termin_liste = []  # pliste
-		self.streamliste = stream_liste
+		self.streamliste = stream_liste if stream_liste is not None else []
 		Screen.__init__(self, session)
 		with open(f"{fontlist[5]:s}wbrFS_planer.xml") as tmpskin:
 			self.skin = tmpskin.read()
@@ -10035,7 +9914,7 @@ class planer_list(Screen):
 	def dele(self):
 		try:
 			pl_id = int(self["termine"].getCurrent()[5])
-			d = read_plan().deling(pl_id)  # noqa F841
+			read_plan().deling(pl_id)
 			self.edit_back(2)
 		except Exception as e:
 			with open("/var/webradioFS_debug.log", "a") as f2:
@@ -10146,24 +10025,28 @@ class planer_edit(Screen, ConfigListScreen):  # pyright: ignore[reportIncompatib
 		self["config"].setList(self.list)
 
 	def refresh(self):
-		list = []
-		list.append(getConfigListEntry(_("Active:"), self.aktiv))
-		list.append(getConfigListEntry(_("Action:"), self.aktion))
+		wlist = []
+		wlist.append(getConfigListEntry(_("Active:"), self.aktiv))
+		wlist.append(getConfigListEntry(_("Action:"), self.aktion))
 		if self.aktion.value == "select":
-			list.append(getConfigListEntry(_("Station:"), self.sender))
-		list.append(getConfigListEntry(_("Time for action:"), self.startTime))
-		list.append(getConfigListEntry(_("Repeat:"), self.repeat))
+			wlist.append(getConfigListEntry(_("Station:"), self.sender))
+		wlist.append(getConfigListEntry(_("Time for action:"), self.startTime))
+		wlist.append(getConfigListEntry(_("Repeat:"), self.repeat))
 		if self.repeat.value == "once":
-			list.append(getConfigListEntry(_("Date:"), self.datum))
+			wlist.append(getConfigListEntry(_("Date:"), self.datum))
 		elif self.repeat.value == "weekdays":
-			list.append(getConfigListEntry(f"{_('Monday')}:", self.mo))
-			list.append(getConfigListEntry(f"{_('Tuesday')}:", self.di))
-			list.append(getConfigListEntry(f"{_('Wednesday')}:", self.mi))
-			list.append(getConfigListEntry(f"{_('Thursday')}:", self.do))
-			list.append(getConfigListEntry(f"{_('Friday')}:", self.fr))
-			list.append(getConfigListEntry(f"{_('Saturday')}:", self.sa))
-			list.append(getConfigListEntry(f"{_('Sunday')}:", self.so))
-		self.list = list
+			wlist.extend(
+				(
+					getConfigListEntry(f"{_('Monday')}:", self.mo),
+					getConfigListEntry(f"{_('Tuesday')}:", self.di),
+					getConfigListEntry(f"{_('Wednesday')}:", self.mi),
+					getConfigListEntry(f"{_('Thursday')}:", self.do),
+					getConfigListEntry(f"{_('Friday')}:", self.fr),
+					getConfigListEntry(f"{_('Saturday')}:", self.sa),
+					getConfigListEntry(f"{_('Sunday')}:", self.so),
+				)
+			)
+		self.list = wlist
 
 	def press_ok(self):
 		if self["config"].getCurrent()[1] == self.sender:
@@ -10198,7 +10081,7 @@ class planer_edit(Screen, ConfigListScreen):  # pyright: ignore[reportIncompatib
 			(str(self.sender.value), str(self.aktiv.value), self.aktion.value, self.repeat.value, datumr, weedk)
 		)
 		if not err:
-			d = read_plan().writing(self.pl_id, nam, wert)  # noqa F841
+			read_plan().writing(self.pl_id, nam, wert)
 			self.close(2)
 
 
