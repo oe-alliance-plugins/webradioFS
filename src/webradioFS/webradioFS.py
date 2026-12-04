@@ -2538,7 +2538,7 @@ class WebradioFSScreen_15(Screen, InfoBarSeek, HelpableScreen, InfoBarNotificati
 				if self.time_text and self.time_text > 0 and err:
 					if err == 1 or err == 2:
 						self.wbrfs_recClosed2("stopped")
-						txt = (f"{_('Recording stopped, Error in system-modul GStreamer')}\n" f"{_('show for update on your image')}")
+						txt = f"{_('Recording stopped, Error in system-modul GStreamer')}\n{_('show for update on your image')}"
 						self.meld_screen(txt, "webradioFS - Info", 0, "ERROR")
 				else:
 					self["rec_pic"].show()
@@ -4254,7 +4254,6 @@ class WebradioFSScreen_15(Screen, InfoBarSeek, HelpableScreen, InfoBarNotificati
 			logo = ""
 			logo2 = ""
 			genr = ""
-			errversuch = None
 			type1 = None
 			self.anzeige_fav = self.fav_name
 			self.fav_stream = self["streamlist"].getCurrent()[0]
@@ -4336,7 +4335,7 @@ class WebradioFSScreen_15(Screen, InfoBarSeek, HelpableScreen, InfoBarNotificati
 						if self.configfile2[1] == 0 and streamdef == 0:
 							if str(self.play_stream["defekt"]).isdigit() and int(self.play_stream["defekt"]) > 0:
 								self.db(f"Update streams SET defekt=1 WHERE stream_id={self.play_stream['stream_id']};")
-							txt = (f"{self.play_stream['name']:s}\n" f"{_('Station is not currently accessible'):s}\n{status:s}")
+							txt = f"{self.play_stream['name']:s}\n{_('Station is not currently accessible'):s}\n{status:s}"
 							self.stream_info = _("url not readable")
 							set_defekt = _("url not readable")
 							streamdef = 1
@@ -4428,7 +4427,7 @@ class WebradioFSScreen_15(Screen, InfoBarSeek, HelpableScreen, InfoBarNotificati
 					else:
 						if self.rec_list is not True:
 							self["playtext"].setText(_("Station is not currently accessible"))
-							txt = (f"{self.play_stream['name']:s}\n" f"{_('Station is not currently accessible1'):s}\n{status:s}")
+							txt = f"{self.play_stream['name']:s}\n{_('Station is not currently accessible1'):s}\n{status:s}"
 			logo2 = ""
 			if logo:
 				logo2 = logo
