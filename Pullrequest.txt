@@ -1,0 +1,6 @@
+[webradioFS] 26.12 code quality and maintenance update III
+- bugfix: Fixed chill timer scheduling for target times across midnight.
+- bugfix: Restored the automatic backup call for existing settings.
+- improvement: Hardened screen and volume control instance handling.
+- improvement: Cleaned up unused parameters and simplified conditional logic.
+- improvement: Resolved Pylance and SonarQube findings without changing display behavior.

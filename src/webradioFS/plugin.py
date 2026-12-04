@@ -23,271 +23,270 @@ from .settings_db import initialize_settings_db
 session = None
 running = False
 with open("/var/webradioFS_debug.log", "a") as rs:
-    pass
+	# Create the debug log if it does not exist, without truncating it.
+	pass
 npicon = "skin/images/webradiofs.png"
 DPKG = False
 first = 1
 standbycheck = eTimer()
 try:
-    if getDesktop(0).size().width() > 1280:
-        npicon = "skin/images/webradioFSfhd.png"
+	if getDesktop(0).size().width() > 1280:
+		npicon = "skin/images/webradioFSfhd.png"
 except Exception:
-    pass
+	pass
 sets_prog = {"Version": "0", "wbrmeld": "", "hauptmenu": False, "DPKG": DPKG}
 if not exists("/etc/ConfFS/"):
-    mkdir("/etc/ConfFS/")
+	mkdir("/etc/ConfFS/")
 set_file = "/etc/ConfFS/webradioFS_sets.db"
 favpath = None
 autoTimes = []
 tlr = True
 try:
-    from sqlite3 import connect
+	from sqlite3 import connect
 except ImportError:
-    tlr = False
+	tlr = False
 if tlr:
-    connection = connect(set_file)
-    connection.text_factory = str
-    try:
-        chmod(set_file, 0o644)
-        initialize_settings_db(connection)
-    except Exception:
-        connection.close()
-        raise
-    wbrfscursor = connection.cursor()
-    #   aenderungen auch in func beim read aendern!!
-    setsb = (
-        ("prog", "version", "0"),
-        ("prog", "wbrmeld", ""),
-        ("prog", "hauptmenu", "False"),
-        ("prog", "DPKG", DPKG),
-        ("prog", "exttmenu", "True"),
-        ("grund", "picsearch", "var1"),
-        ("grund", "favpath", "/etc/ConfFS/"),
-        ("grund", "exitfrage", "False"),
-        ("grund", "stream_sort", 1),
-        ("grund", "wbrbackuppath", "/media/hdd/"),
-        ("grund", "startstream1", "0"),
-        ("opt", "rec", "False"),
-        ("opt", "views", "False"),
-        ("opt", "expert", 0),
-        ("opt", "scr", "False"),
-        ("opt", "lcr", "False"),
-        ("opt", "audiofiles", "False"),
-        ("opt", "tasten", "False"),
-        ("opt", "display", "False"),
-        ("opt", "sispmctl", "False"),
-        ("exp", "reconnect", "3"),
-        ("exp", "versions_info", "True"),
-        ("exp", "timeout", "10"),
-        ("exp", "conwait", "3"),
-        ("exp", "logopath", "/etc/ConfFS/streamlogos/"),
-        ("exp", "coversafepath", "/etc/ConfFS/cover/"),
-        ("exp", "FBts_liste", "0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24"),
-        ("exp", "al_vol_max", "50"),
-        ("exp", "ex_vol", "0"),
-        ("exp", "start_vol", "0"),
-        ("exp", "vol_auto_time", "8"),
-        ("exp", "debug", "1"),
-        ("exp", "picwords1", ""),
-        ("exp", "picwords2", ""),
-        ("exp", "picwords3", ""),
-        ("exp", "offtimer_time", "120"),
-        ("exp", "offtimer_art", "0"),
-        ("exp", "wbrfspvrpath", "/usr/share/enigma2/Picon/"),
-        ("exp", "min_bitrate", "0"),
-        ("rec", "path", "/media/hdd/"),
-        ("rec", "split", "True"),
-        ("rec", "new_dir", "True"),
-        ("rec", "cover", "True"),
-        ("rec", "anzeige", "True"),
-        ("rec", "inclp_save", "True"),
-        ("rec", "caching", "0"),
-        ("rec", "rec_caching_dir", "/media/hdd/"),
-        ("scr", "screensaver_art", "wechsel"),
-        ("scr", "color", "005B00"),
-        ("scr", "bgcolor", "000000"),
-        ("scr", "bgcolor_random", "0"),
-        ("scr", "slideshow_bgcolor", "000000"),
-        ("scr", "Keyword", "Hund"),
-        ("scr", "slideshow_time", "10"),
-        ("scr", "slideshowpath", "/media/hdd/"),
-        ("scr", "slideshow_subdirs", "True"),
-        ("scr", "slideshow_space", "0"),
-        ("scr", "timeout", "60"),
-        ("scr", "wbrvideorecurr", "30"),
-        ("scr", "wbrvideopath", "/media/hdd/"),
-        ("scr", "wbrvideofile", "/"),
-        ("scr", "textfix", "False"),
-        ("view", "logos", "True"),
-        ("view", "font_size", "22"),
-        ("view", "only_foto", "False"),
-        ("view", "Listlogos", "True"),
-        ("view", "displayb", "0,1,2,30,250,4,Zeile2,,0,14,12,False"),
-        (
-            "view",
-            "l4l",
-            "True,1,True,3,True,0,30,20,1,True,0,0,20,1,True,0,60,20,1,True,2,0,200,True,0,100,200,40,22,white",
-        ),
-        ("audiofiles", "audiopath", "/media/hdd/"),
-        ("audiofiles", "subdirs", "True"),
-        ("audiofiles", "autoplay", "False"),
-        ("audiofiles", "sort", "True"),
-        ("audiofiles", "save_random", "True"),
-        ("audiofiles", "schleife", "True"),
-        ("audiofiles", "audio_listpos", "True"),
-        ("sispmctl", "start", "2,2,2,2"),
-        ("sispmctl", "exit", "2,2,2,2"),
-        ("sispmctl", "ssr1", "2,2,2,2"),
-        ("sispmctl", "ssr2", "2,2,2,2"),
-        ("sispmctl", "nvers1", "Switching Version 1"),
-        ("sispmctl", "vers1", "2,2,2,2"),
-        ("sispmctl", "nvers2", "Switching Version 2"),
-        ("sispmctl", "vers2", "2,2,2,2"),
-    )
-    for x in setsb:
-        uni = f"{x[0]:s}{x[1]:s}"
-        wbrfscursor.execute(
-            "INSERT OR IGNORE INTO settings (group1,nam1,wert1,wert2) VALUES(?,?,?,?);", (x[0], x[1], x[2], uni)
-        )
-    setsb = None
-    wbrfscursor.execute('SELECT wert1 FROM settings WHERE nam1 = "{}";'.format("hauptmenu"))
-    row = wbrfscursor.fetchone()
-    sets_prog["hauptmenu"] = row[0]
-    wbrfscursor.execute('SELECT wert1 FROM settings WHERE nam1 = "{}";'.format("favpath"))
-    row3 = wbrfscursor.fetchone()
-    favpath = row3[0]
-    try:
-        chmod(join(favpath, "webradioFS_favs.db"), 0o644)
-    except OSError:
-        pass
-    wbrfscursor.execute('SELECT wert1 FROM settings WHERE nam1 = "DPKG";')
-    row = wbrfscursor.fetchone()
-    if row is None:
-        wbrfscursor.execute("INSERT INTO settings (group1,nam1,wert1) VALUES(?,?,?);", ("prog", "DPKG", DPKG))
-    else:
-        wbrfscursor.execute(f'UPDATE settings SET wert1 = "{str(DPKG)}" WHERE nam1 = "DPKG" AND group1 = "prog";')
-    wbrfscursor.execute('SELECT wert1 FROM settings WHERE nam1 = "exttmenu";')
-    row2 = wbrfscursor.fetchone()
-    if row2 is None:
-        sets_prog["exttmenu"] = True
-        wbrfscursor.execute("INSERT INTO settings (group1,nam1,wert1) VALUES(?,?,?);", ("prog", "exttmenu", "True"))
-    else:
-        sets_prog["exttmenu"] = row2[0]
-    connection.commit()
-    wbrfscursor.close()
-    connection.close()
+	connection = connect(set_file)
+	connection.text_factory = str
+	try:
+		chmod(set_file, 0o644)
+		initialize_settings_db(connection)
+	except Exception:
+		connection.close()
+		raise
+	wbrfscursor = connection.cursor()
+	#   aenderungen auch in func beim read aendern!!
+	setsb = (
+		("prog", "version", "0"),
+		("prog", "wbrmeld", ""),
+		("prog", "hauptmenu", "False"),
+		("prog", "DPKG", DPKG),
+		("prog", "exttmenu", "True"),
+		("grund", "picsearch", "var1"),
+		("grund", "favpath", "/etc/ConfFS/"),
+		("grund", "exitfrage", "False"),
+		("grund", "stream_sort", 1),
+		("grund", "wbrbackuppath", "/media/hdd/"),
+		("grund", "startstream1", "0"),
+		("opt", "rec", "False"),
+		("opt", "views", "False"),
+		("opt", "expert", 0),
+		("opt", "scr", "False"),
+		("opt", "lcr", "False"),
+		("opt", "audiofiles", "False"),
+		("opt", "tasten", "False"),
+		("opt", "display", "False"),
+		("opt", "sispmctl", "False"),
+		("exp", "reconnect", "3"),
+		("exp", "versions_info", "True"),
+		("exp", "timeout", "10"),
+		("exp", "conwait", "3"),
+		("exp", "logopath", "/etc/ConfFS/streamlogos/"),
+		("exp", "coversafepath", "/etc/ConfFS/cover/"),
+		("exp", "FBts_liste", "0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24"),
+		("exp", "al_vol_max", "50"),
+		("exp", "ex_vol", "0"),
+		("exp", "start_vol", "0"),
+		("exp", "vol_auto_time", "8"),
+		("exp", "debug", "1"),
+		("exp", "picwords1", ""),
+		("exp", "picwords2", ""),
+		("exp", "picwords3", ""),
+		("exp", "offtimer_time", "120"),
+		("exp", "offtimer_art", "0"),
+		("exp", "wbrfspvrpath", "/usr/share/enigma2/Picon/"),
+		("exp", "min_bitrate", "0"),
+		("rec", "path", "/media/hdd/"),
+		("rec", "split", "True"),
+		("rec", "new_dir", "True"),
+		("rec", "cover", "True"),
+		("rec", "anzeige", "True"),
+		("rec", "inclp_save", "True"),
+		("rec", "caching", "0"),
+		("rec", "rec_caching_dir", "/media/hdd/"),
+		("scr", "screensaver_art", "wechsel"),
+		("scr", "color", "005B00"),
+		("scr", "bgcolor", "000000"),
+		("scr", "bgcolor_random", "0"),
+		("scr", "slideshow_bgcolor", "000000"),
+		("scr", "Keyword", "Hund"),
+		("scr", "slideshow_time", "10"),
+		("scr", "slideshowpath", "/media/hdd/"),
+		("scr", "slideshow_subdirs", "True"),
+		("scr", "slideshow_space", "0"),
+		("scr", "timeout", "60"),
+		("scr", "wbrvideorecurr", "30"),
+		("scr", "wbrvideopath", "/media/hdd/"),
+		("scr", "wbrvideofile", "/"),
+		("scr", "textfix", "False"),
+		("view", "logos", "True"),
+		("view", "font_size", "22"),
+		("view", "only_foto", "False"),
+		("view", "Listlogos", "True"),
+		("view", "displayb", "0,1,2,30,250,4,Zeile2,,0,14,12,False"),
+		(
+			"view",
+			"l4l",
+			"True,1,True,3,True,0,30,20,1,True,0,0,20,1,True,0,60,20,1,True,2,0,200,True,0,100,200,40,22,white",
+		),
+		("audiofiles", "audiopath", "/media/hdd/"),
+		("audiofiles", "subdirs", "True"),
+		("audiofiles", "autoplay", "False"),
+		("audiofiles", "sort", "True"),
+		("audiofiles", "save_random", "True"),
+		("audiofiles", "schleife", "True"),
+		("audiofiles", "audio_listpos", "True"),
+		("sispmctl", "start", "2,2,2,2"),
+		("sispmctl", "exit", "2,2,2,2"),
+		("sispmctl", "ssr1", "2,2,2,2"),
+		("sispmctl", "ssr2", "2,2,2,2"),
+		("sispmctl", "nvers1", "Switching Version 1"),
+		("sispmctl", "vers1", "2,2,2,2"),
+		("sispmctl", "nvers2", "Switching Version 2"),
+		("sispmctl", "vers2", "2,2,2,2"),
+	)
+	for x in setsb:
+		uni = f"{x[0]:s}{x[1]:s}"
+		wbrfscursor.execute(
+			"INSERT OR IGNORE INTO settings (group1,nam1,wert1,wert2) VALUES(?,?,?,?);", (x[0], x[1], x[2], uni)
+		)
+	setsb = None
+	wbrfscursor.execute('SELECT wert1 FROM settings WHERE nam1 = "{}";'.format("hauptmenu"))
+	row = wbrfscursor.fetchone()
+	sets_prog["hauptmenu"] = row[0]
+	wbrfscursor.execute('SELECT wert1 FROM settings WHERE nam1 = "{}";'.format("favpath"))
+	row3 = wbrfscursor.fetchone()
+	favpath = row3[0]
+	try:
+		chmod(join(favpath, "webradioFS_favs.db"), 0o644)
+	except OSError:
+		pass
+	wbrfscursor.execute('SELECT wert1 FROM settings WHERE nam1 = "DPKG";')
+	row = wbrfscursor.fetchone()
+	if row is None:
+		wbrfscursor.execute("INSERT INTO settings (group1,nam1,wert1) VALUES(?,?,?);", ("prog", "DPKG", DPKG))
+	else:
+		wbrfscursor.execute(f'UPDATE settings SET wert1 = "{str(DPKG)}" WHERE nam1 = "DPKG" AND group1 = "prog";')
+	wbrfscursor.execute('SELECT wert1 FROM settings WHERE nam1 = "exttmenu";')
+	row2 = wbrfscursor.fetchone()
+	if row2 is None:
+		sets_prog["exttmenu"] = True
+		wbrfscursor.execute("INSERT INTO settings (group1,nam1,wert1) VALUES(?,?,?);", ("prog", "exttmenu", "True"))
+	else:
+		sets_prog["exttmenu"] = row2[0]
+	connection.commit()
+	wbrfscursor.close()
+	connection.close()
 
 
 def menu(menuid, **kwargs):
-    if menuid == "mainmenu":
-        return [("webradioFS", main, "webradioFS", None)]
-    return []
+	if menuid == "mainmenu":
+		return [("webradioFS", main, "webradioFS", None)]
+	return []
 
 
 def running_set(session):
-    global running
-    if running:
-        running = False
-        global webradiofs
-        webradiofs = None
-    else:
-        running = True
+	global running
+	if running:
+		running = False
+		global webradiofs
+		webradiofs = None
+	else:
+		running = True
 
 
 def standbycheck2():
-    if Standby.inStandby and running:
-        standbycheck.stop()
-        abschalt()
+	if Standby.inStandby and running:
+		standbycheck.stop()
+		abschalt()
 
 
 def deak1(ans):
-    if ans is True:
-        countrys(("deakt", "deakt"))
-    else:
-        main(session)
+	if ans is True:
+		countrys()
+	else:
+		main(session)
 
 
-def countrys(land):
-    main(session)
+def countrys():
+	main(session)
 
 
 def main(session, **kwargs):
-    f_start(session)
+	f_start(session)
 
 
 def f_start(session):
-    if isfile(set_file):
-        if not running and not Standby.inStandby:
-            standbycheck.callback.append(standbycheck2)
-            standbycheck.start(600)
-            running_set(session)
-            global webradiofs
-            # reload(wbrfs)
-            from .webradioFS import WebradioFSScreen_15  # ,start
+	if isfile(set_file):
+		if not running and not Standby.inStandby:
+			standbycheck.callback.append(standbycheck2)
+			standbycheck.start(600)
+			running_set(session)
+			global webradiofs
+			# reload(wbrfs)
+			from .webradioFS import WebradioFSScreen_15  # ,start
 
-            webradiofs = session.openWithCallback(running_set, WebradioFSScreen_15)
-    else:
-        Notifications.AddNotification(
-            MessageBox, f"{_('Settings have been deleted, please restart your stb!'):s}\n", type=MessageBox.TYPE_ERROR
-        )
+			webradiofs = session.openWithCallback(running_set, WebradioFSScreen_15)
+	else:
+		Notifications.AddNotification(
+			MessageBox, f"{_('Settings have been deleted, please restart your stb!'):s}\n", type=MessageBox.TYPE_ERROR
+		)
 
 
 def autostarter():
-    if session and not running:
-        if Standby.inStandby:
-            if autoTimes[0][1] == "on_from_standby":
-                Standby.inStandby.Power()
-                autostarter2()
-            else:
-                autostarter2()
+	if session and not running and Standby.inStandby:
+		if autoTimes[0][1] == "on_from_standby":
+			Standby.inStandby.Power()
+			autostarter2()
+		else:
+			autostarter2()
 
 
 def autostarter2():
-    if session and not running and not Standby.inStandby:
-        autostart_timer.stop()
-        running_set(session)
-        global webradiofs
-        # reload(wbrfs)
-        from .webradioFS import WebradioFSScreen_15
+	if session and not running and not Standby.inStandby:
+		autostart_timer.stop()
+		running_set(session)
+		global webradiofs
+		# reload(wbrfs)
+		from .webradioFS import WebradioFSScreen_15
 
-        webradiofs = session.openWithCallback(running_set, WebradioFSScreen_15)
-        make_autoT()
-    else:
-        autostart_timer.start(10)
+		webradiofs = session.openWithCallback(running_set, WebradioFSScreen_15)
+		make_autoT()
+	else:
+		autostart_timer.start(10)
 
 
 def make_autoT():
-    autostart_timer.stop()
-    global autoTimes
-    now = datetime.now()
-    new_autotimes = []
-    from .wbrfs_funct import read_plan
+	autostart_timer.stop()
+	global autoTimes
+	now = datetime.now()
+	new_autotimes = []
+	from .wbrfs_funct import read_plan
 
-    u_times = read_plan().reading("1") or []
-    for x in u_times:
-        args = x[3]
-        active = True
-        if not args["active"]:
-            activ = False  # noqa F841
-        if active and args["datum"]:
-            if datetime.now() != datetime.fromtimestamp(args["datum"]):
-                active = False
-                if datetime.now() > datetime.fromtimestamp(args["datum"]):
-                    read_plan().deling(args["setid"])
-        if active and args["weekdays"]:
-            d = datetime.now().weekday()
-            if not args["weekdays"][d]:
-                active = False
-        if active:
-            if args["art"] and args["art"].startswith("on"):
-                utime = now.replace(hour=int(args["time"][0]), minute=int(args["time"][1]), second=0, microsecond=0)
-                if utime < now:
-                    utime += timedelta(days=1)
-                    new_autotimes.append((int((utime - now).total_seconds()), args["art"]))
-    autoTimes = new_autotimes
-    if len(autoTimes):
-        autoTimes.sort(key=lambda x: x[0], reverse=False)
-        autostart_timer.startLongTimer(autoTimes[0][0])
+	u_times = read_plan().reading("1") or []
+	for x in u_times:
+		args = x[3]
+		active = True
+		if not args["active"]:
+			activ = False  # noqa F841
+		if active and args["datum"]:
+			if datetime.now() != datetime.fromtimestamp(args["datum"]):
+				active = False
+				if datetime.now() > datetime.fromtimestamp(args["datum"]):
+					read_plan().deling(args["setid"])
+		if active and args["weekdays"]:
+			d = datetime.now().weekday()
+			if not args["weekdays"][d]:
+				active = False
+		if active and args["art"] and args["art"].startswith("on"):
+			utime = now.replace(hour=int(args["time"][0]), minute=int(args["time"][1]), second=0, microsecond=0)
+			if utime < now:
+				utime += timedelta(days=1)
+				new_autotimes.append((int((utime - now).total_seconds()), args["art"]))
+	autoTimes = new_autotimes
+	if len(autoTimes):
+		autoTimes.sort(key=lambda x: x[0], reverse=False)
+		autostart_timer.startLongTimer(autoTimes[0][0])
 
 
 autostart_timer = eTimer()
@@ -296,163 +295,163 @@ make_autoT()
 
 
 def restarter2():
-    if session and not running:
-        standbycheck.start(600)
-        running_set(session)
-        global webradiofs
-        # reload(wbrfs)
-        from .webradioFS import WebradioFSScreen_15  # ,start
+	if session and not running:
+		standbycheck.start(600)
+		running_set(session)
+		global webradiofs
+		# reload(wbrfs)
+		from .webradioFS import WebradioFSScreen_15  # ,start
 
-        webradiofs = session.openWithCallback(running_set, WebradioFSScreen_15)
+		webradiofs = session.openWithCallback(running_set, WebradioFSScreen_15)
 
 
 def umschalt(stream=None):
-    if webradiofs and stream and running:
-        webradiofs.web_if_umschalt(stream)
+	if webradiofs and stream and running:
+		webradiofs.web_if_umschalt(stream)
 
 
 def webrec():
-    if webradiofs:
-        webradiofs.webrec()
+	if webradiofs:
+		webradiofs.webrec()
 
 
 def playdir(mdir=None):
-    if webradiofs and mdir and running:
-        webradiofs.web_if_playdir(mdir)
+	if webradiofs and mdir and running:
+		webradiofs.web_if_playdir(mdir)
 
 
 def playdir2(mdir=None):
-    if webradiofs and mdir and running:
-        webradiofs.web_if_playdir2(mdir)
+	if webradiofs and mdir and running:
+		webradiofs.web_if_playdir2(mdir)
 
 
 def einzelplay(stream=None):
-    if webradiofs and stream and running:
-        webradiofs.web_if_einzelplay(stream)
+	if webradiofs and stream and running:
+		webradiofs.web_if_einzelplay(stream)
 
 
 def fav_wechsel(fav=None):
-    if webradiofs and fav and running and fav != "-":
-        webradiofs.web_if_fav_wechsel(fav)
+	if webradiofs and fav and running and fav != "-":
+		webradiofs.web_if_fav_wechsel(fav)
 
 
-def list_play(dfile=None, rdir=None, auto=1):
-    if webradiofs and dfile and running:
-        webradiofs.web_if_listplay(dfile)
+def list_play(dfile=None):
+	if webradiofs and dfile and running:
+		webradiofs.web_if_listplay(dfile)
 
 
 def play_stop(st=None):
-    if webradiofs and st and running:
-        webradiofs.web_if_play_stop(st)
+	if webradiofs and st and running:
+		webradiofs.web_if_play_stop(st)
 
 
 def abschalt():
-    if webradiofs and running:
-        standbycheck.stop()
-        webradiofs.web_if_exit()
+	if webradiofs and running:
+		standbycheck.stop()
+		webradiofs.web_if_exit()
 
 
-def standby_toggle(session):
-    Standby.inStandby.Power()
+def standby_toggle():
+	Standby.inStandby.Power()
 
 
 def out(session):
-    txt = "webradioFS:\nsqlite3 not available, install this?\n(then GUI restart required)"
-    Notifications.AddNotificationWithCallback(inst, MessageBox, txt, type=MessageBox.TYPE_YESNO)
+	txt = "webradioFS:\nsqlite3 not available, install this?\n(then GUI restart required)"
+	Notifications.AddNotificationWithCallback(inst, MessageBox, txt, type=MessageBox.TYPE_YESNO)
 
 
 def inst(resp=0):
-    if resp:
-        container = eConsoleAppContainer()
-        container.dataAvail.append(inst_resp)
-        container.appClosed.append(inst_resp2)
-        container.execute("opkg install python3-sqlite3")
+	if resp:
+		container = eConsoleAppContainer()
+		container.dataAvail.append(inst_resp)
+		container.appClosed.append(inst_resp2)
+		container.execute("opkg install python3-sqlite3")
 
 
 def inst_resp(retval=None):
-    # please install:\nopkg update && opkg install python-sqlite3\nor\nopkg update && opkg install python3-sqlite3"
-    Notifications.AddNotificationWithCallback(inst, MessageBox, "Please restart GUI", type=MessageBox.TYPE_INFO)
-    with open("/tmp/002", "a") as f:
-        f.write("test")
+	# please install:\nopkg update && opkg install python-sqlite3\nor\nopkg update && opkg install python3-sqlite3"
+	Notifications.AddNotificationWithCallback(inst, MessageBox, "Please restart GUI", type=MessageBox.TYPE_INFO)
+	with open("/tmp/002", "a") as f:
+		f.write("test")
 
 
 def inst_resp2(retval=None):
-    # please install:\nopkg update && opkg install python-sqlite3\nor\nopkg update && opkg install python3-sqlite3"
-    Notifications.AddNotificationWithCallback(inst, MessageBox, "Please restart GUI 2", type=MessageBox.TYPE_INFO)
-    with open("/tmp/002", "a") as f:
-        f.write("test2")
-        f.write(str(retval))
+	# please install:\nopkg update && opkg install python-sqlite3\nor\nopkg update && opkg install python3-sqlite3"
+	Notifications.AddNotificationWithCallback(inst, MessageBox, "Please restart GUI 2", type=MessageBox.TYPE_INFO)
+	with open("/tmp/002", "a") as f:
+		f.write("test2")
+		f.write(str(retval))
 
 
 def Plugins(path, **kwargs):
-    global plugin_path
-    plugin_path = path
-    if tlr:
-        items = [
-            PluginDescriptor(
-                name="webradioFS",
-                description=_("Radio"),
-                where=[PluginDescriptor.WHERE_PLUGINMENU],
-                icon=npicon,
-                needsRestart=False,
-                fnc=main,
-            )
-        ]
-        if str(sets_prog["hauptmenu"]) == "True":
-            items.append(PluginDescriptor(name="webradioFS", where=[PluginDescriptor.WHERE_MENU], fnc=menu))
-        if str(sets_prog["exttmenu"]) == "True":
-            items.append(
-                PluginDescriptor(
-                    name="webradioFS",
-                    where=[PluginDescriptor.WHERE_EXTENSIONSMENU],
-                    icon=npicon,
-                    needsRestart=False,
-                    fnc=main,
-                )
-            )
-        items.append(
-            PluginDescriptor(
-                name="webradioFS",
-                description="webradioFS",
-                where=[PluginDescriptor.WHERE_SESSIONSTART, PluginDescriptor.WHERE_AUTOSTART],
-                fnc=autostart,
-            )
-        )
-    else:
-        items = [
-            PluginDescriptor(
-                name="webradioFS",
-                description=_("Radio"),
-                where=[PluginDescriptor.WHERE_PLUGINMENU],
-                icon=npicon,
-                needsRestart=False,
-                fnc=out,
-            )
-        ]
-    return items
+	global plugin_path
+	plugin_path = path
+	if tlr:
+		items = [
+			PluginDescriptor(
+				name="webradioFS",
+				description=_("Radio"),
+				where=[PluginDescriptor.WHERE_PLUGINMENU],
+				icon=npicon,
+				needsRestart=False,
+				fnc=main,
+			)
+		]
+		if str(sets_prog["hauptmenu"]) == "True":
+			items.append(PluginDescriptor(name="webradioFS", where=[PluginDescriptor.WHERE_MENU], fnc=menu))
+		if str(sets_prog["exttmenu"]) == "True":
+			items.append(
+				PluginDescriptor(
+					name="webradioFS",
+					where=[PluginDescriptor.WHERE_EXTENSIONSMENU],
+					icon=npicon,
+					needsRestart=False,
+					fnc=main,
+				)
+			)
+		items.append(
+			PluginDescriptor(
+				name="webradioFS",
+				description="webradioFS",
+				where=[PluginDescriptor.WHERE_SESSIONSTART, PluginDescriptor.WHERE_AUTOSTART],
+				fnc=autostart,
+			)
+		)
+	else:
+		items = [
+			PluginDescriptor(
+				name="webradioFS",
+				description=_("Radio"),
+				where=[PluginDescriptor.WHERE_PLUGINMENU],
+				icon=npicon,
+				needsRestart=False,
+				fnc=out,
+			)
+		]
+	return items
 
 
 def autostart(reason, **kwargs):
-    if "session" in kwargs:
-        global session
-        session = kwargs["session"]
-        global webradiofs
-        webradiofs = None
-        if reason == 0:
-            from Plugins.Extensions.WebInterface.WebChilds.Toplevel import addExternalChild
-            from Tools.Directories import resolveFilename, SCOPE_PLUGINS
-            from .webradioFSSite import webradioFSweb
+	if "session" in kwargs:
+		global session
+		session = kwargs["session"]
+		global webradiofs
+		webradiofs = None
+		if reason == 0:
+			from Plugins.Extensions.WebInterface.WebChilds.Toplevel import addExternalChild
+			from Tools.Directories import resolveFilename, SCOPE_PLUGINS
+			from .webradioFSSite import webradioFSweb
 
-            extensions_path = resolveFilename(SCOPE_PLUGINS, "Extensions")
-            root = static.File(join(extensions_path, "webradioFS"))
-            root.putChild(b"", cast(IResource, webradioFSweb()))
-            if exists(join(extensions_path, "WebInterface/web/external.xml")):
-                try:
-                    addExternalChild(("webradiofs", root, "webradiofs", __version__, True))
-                except Exception:
-                    addExternalChild(("webradiofs", root))
-            if exists(join(extensions_path, "OpenWebif/pluginshook.src")):
-                try:
-                    addExternalChild(("webradiofs", root, "WebradioFS", __version__, True))
-                except Exception:
-                    pass
+			extensions_path = resolveFilename(SCOPE_PLUGINS, "Extensions")
+			root = static.File(join(extensions_path, "webradioFS"))
+			root.putChild(b"", cast(IResource, webradioFSweb()))
+			if exists(join(extensions_path, "WebInterface/web/external.xml")):
+				try:
+					addExternalChild(("webradiofs", root, "webradiofs", __version__, True))
+				except Exception:
+					addExternalChild(("webradiofs", root))
+			if exists(join(extensions_path, "OpenWebif/pluginshook.src")):
+				try:
+					addExternalChild(("webradiofs", root, "WebradioFS", __version__, True))
+				except Exception:
+					pass
