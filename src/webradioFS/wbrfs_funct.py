@@ -1324,7 +1324,7 @@ class webradioFSdisplay13(Screen):
             anz = 1
             if len(self.dp_text) and ord(self.dp_text[0]) > 127:
                 anz = 2
-            self.dp_text = self.dp_text[anz : len(self.dp_text)]
+            self.dp_text = self.dp_text[anz: len(self.dp_text)]
             if len(self.dp_text) < 20:
                 self.dp_text = "{}{}{}".format(self.dp_text, "     ", self.display_text)
             if "*x*" in self.dp_text:
