@@ -1,4 +1,3 @@
-[webradioFS] 26.12 code quality and maintenance update IV
-- bugfix: Fixed favorite deletion confirmation and its callback handling.
-- improvement: Standardized stream result tuples while preserving retry behavior.
-- improvement: Simplified archive compression selection.
+[webradioFS] 26.12 code quality and maintenance update V
+- improvement: Removed a redundant screensaver settings condition.
+- improvement: Consolidated short multiline statements without changing behavior.
