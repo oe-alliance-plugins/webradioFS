@@ -4373,7 +4373,9 @@ class WebradioFSScreen_15(Screen, InfoBarSeek, HelpableScreen, InfoBarNotificati
 							stream_m = self.play_stream["url"]
 							self.stream_urls = ((stream_m, stream_m), type1, stream_m)
 						else:
-							self.stream_urls = Streamlist().streams(self.play_stream["url"], type1, sets_exp["timeout"])
+							stream_result = Streamlist().streams(self.play_stream["url"], type1, sets_exp["timeout"])
+							# Preserve the existing retry count for error results.
+							self.stream_urls = stream_result[:2] if stream_result and stream_result[0] is None else stream_result
 							self.errorzaehler = 0
 							if self.configfile2[1] == 0 and (
 								self.stream_urls
@@ -6439,7 +6441,7 @@ class Fav_edit_13(Screen, ConfigListScreen):  # pyright: ignore[reportIncompatib
 				"red": self.exit,
 				"cancel": self.exit,
 				"yellow": self.new_group,
-				"blue": self.dele,
+				"blue": self.delete,
 			},
 			-2,
 		)
@@ -6736,11 +6738,11 @@ class Fav_edit_13(Screen, ConfigListScreen):  # pyright: ignore[reportIncompatib
 		right_site.show()
 		self.close(1)
 
-	def dele(self):
+	def delete(self):
 		if self.stream_id:
-			self.meld_screen(_("Stream delete?"), f"webradioFS- {_('query')}", 0, "??", self.dele2, False)
+			self.session.openWithCallback(self.delete_cb, MessageBox, _("Stream delete?"), type=MessageBox.TYPE_YESNO, default=False)
 
-	def dele2(self, ret):
+	def delete_cb(self, ret):
 		if ret and self.stream_id:
 			self.cursor.execute("DELETE FROM streams WHERE stream_id = ?", (self.stream_id,))
 			self.db2()
@@ -9848,7 +9850,7 @@ class planer_list(Screen):
 				"ok": self.edit,
 				"cancel": self.exit,
 				"red": self.exit,
-				"yellow": self.dele,
+				"yellow": self.delete,
 				"green": self.edit,
 				"blue": self.new,
 			},
@@ -9865,7 +9867,6 @@ class planer_list(Screen):
 					self["config"].instance.setItemHeight(fontlist[2])
 				else:
 					from skin import parseFont
-
 					stylemgr = eWindowStyleManager.getInstance()
 					skinned = eWindowStyleSkinned()
 					eListboxPythonConfigContent.setDescriptionFont(parseFont(conf_font1, ((1, 1), (1, 1))))
@@ -9913,7 +9914,7 @@ class planer_list(Screen):
 				self.termin_liste.append((x[1], stream[1], art, stream[0], x, x[3]["setid"]))
 			self["termine"].setList(self.termin_liste)
 
-	def dele(self):
+	def delete(self):
 		try:
 			pl_id = int(self["termine"].getCurrent()[5])
 			read_plan().deling(pl_id)

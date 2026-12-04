@@ -452,20 +452,20 @@ class Streamlist:
 					streamliste = [streamliste[0], streamliste[0]]
 				return (streamliste, typ1, stream)
 			except HTTPError as err:
-				return (None, f"st_l_a, {err!s}")
+				return (None, f"st_l_a, {err!s}", None)
 			except URLError as err:
 				error = "Error: "
 				if hasattr(err, "code"):
 					error = f"{error:s}{err!s}"
 				if hasattr(err, "reason"):
 					error = f"{error:s}{err.reason!s}"
-				return (None, f"st_l_b, {error:s}")
+				return (None, f"st_l_b, {error:s}", None)
 			except timeout:
-				return (None, "st_l_c, timeout")
+				return (None, "st_l_c, timeout", None)
 			except Exception as e:
-				return (None, f"st_l_d, {e!s}")
+				return (None, f"st_l_d, {e!s}", None)
 			# f7.write(str(streamliste)+"\n")
-			return (None, "unknown error")
+			return (None, "unknown error", None)
 
 
 class wbrfs_message(Screen):
@@ -764,7 +764,11 @@ class filemenu:
 	def getCompressionMode(self, tarname):
 		isGz = tarname.endswith((".tar.gz", ".tgz"))
 		isBz2 = tarname.endswith((".tar.bz2", ".tbz2"))
-		return "z" if isGz else "j" if isBz2 else ""
+		if isGz:
+			return "z"
+		if isBz2:
+			return "j"
+		return ""
 
 	def getTarWriteMode(self, tarname) -> Literal["w|gz", "w|bz2", "w"]:
 		if tarname.endswith((".tar.gz", ".tgz")):
@@ -1699,9 +1703,8 @@ class webradioFSsetDisplay(Screen, ConfigListScreen):  # pyright: ignore[reportI
 			self.saving(save_list)
 
 	def saving(self, save_list):
-		if self.art.value == 3:
-			if not path.exists("/etc/ConfFS/wbrFS_display.xml"):
-				copyfile(f"{plugin_path:s}/skin/wbrFS_display.xml", "/etc/ConfFS/wbrFS_display.xml")
+		if self.art.value == 3 and not path.exists("/etc/ConfFS/wbrFS_display.xml"):
+			copyfile(f"{plugin_path:s}/skin/wbrFS_display.xml", "/etc/ConfFS/wbrFS_display.xml")
 		if len(save_list):
 			connection = sqlite.connect(set_file)
 			connection.text_factory = str
@@ -1890,25 +1893,24 @@ class fav_import3:
 						descrip1 = " "
 						bitr = 0
 						new = x.replace("{", "").split("}")
-						if gnum and len(new) > 2:
-							if new[0] and new[1] and new[2]:
-								if len(str(new[0])):
-									name1 = str(new[0]).strip().replace("\n", ",")
-								if len(str(new[1])):
-									url1 = str(new[1]).strip()
-								if len(str(new[2])):
-									typ1 = str(new[2]).strip().replace("\n", ",")
-								if len(new) > 3:
-									if len(str(new[3])):
-										descrip1 = str(new[3]).strip().replace("\n", ",")
-									try:
-										bitr = int(new[4])
-									except Exception:
-										pass
-									if len(new) > 5 and str(new[5]).strip() != "-":
-										genre = str(new[5]).strip().replace("\n", ",")
-										if len(new) > 6 and str(new[6]).strip() != "-":
-											genre2 = str(new[6]).strip().replace("\n", ",")
+						if gnum and len(new) > 2 and new[0] and new[1] and new[2]:
+							if len(str(new[0])):
+								name1 = str(new[0]).strip().replace("\n", ",")
+							if len(str(new[1])):
+								url1 = str(new[1]).strip()
+							if len(str(new[2])):
+								typ1 = str(new[2]).strip().replace("\n", ",")
+							if len(new) > 3:
+								if len(str(new[3])):
+									descrip1 = str(new[3]).strip().replace("\n", ",")
+								try:
+									bitr = int(new[4])
+								except Exception:
+									pass
+								if len(new) > 5 and str(new[5]).strip() != "-":
+									genre = str(new[5]).strip().replace("\n", ",")
+									if len(new) > 6 and str(new[6]).strip() != "-":
+										genre2 = str(new[6]).strip().replace("\n", ",")
 						if (name1 and len(name1)) and (url1 and len(url1)) and (typ1 and len(typ1)):
 							cursor.execute(
 								"INSERT INTO streams "
