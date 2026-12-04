@@ -313,6 +313,7 @@ class stylemanager:
 				conf_font2 = gFont(self.c2_font[0], int(self.c2_font[1]))
 			if self.c3:
 				conf_item = int(self.c3)
+
 	def check_skinned(self, skin_path):
 		conf = None
 		try:
@@ -5458,6 +5459,7 @@ class WebradioFSScreen_15(Screen, InfoBarSeek, HelpableScreen, InfoBarNotificati
 			if self.chill_taste:
 				self.chill_taste.setText(_("Start Sleeptimer"))
 			offtimer = "starten"
+
 	def showAbout(self, akt=None, args=None):
 		if self.e_help == "off":
 			self.display_art = "info"
