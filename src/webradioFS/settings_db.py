@@ -1,6 +1,7 @@
 """Create or migrate the settings schema without discarding existing data."""
 
-import sqlite3
+# PYTHON IMPORTS
+from sqlite3 import DatabaseError
 
 
 SETTINGS_SCHEMA = (
@@ -21,13 +22,11 @@ def initialize_settings_db(connection):
             tables = {row[0] for row in cursor.fetchall()}
             if "settings" not in tables and "settings2" in tables:
                 cursor.execute("ALTER TABLE settings2 RENAME TO settings")
-
             cursor.execute(SETTINGS_SCHEMA)
             cursor.execute("PRAGMA table_info(settings)")
             columns = {row[1] for row in cursor.fetchall()}
             if not {"id", "group1", "nam1", "wert1"}.issubset(columns):
-                raise sqlite3.DatabaseError("Unsupported webradioFS settings schema; database left unchanged")
-
+                raise DatabaseError("Unsupported webradioFS settings schema; database left unchanged")
             if "wert2" not in columns:
                 # Keep the original rows, including duplicate legacy settings.
                 # An existing backup must never be overwritten.
@@ -39,7 +38,7 @@ def initialize_settings_db(connection):
                 for setting_id, group, name, value in rows:
                     # Planner entries can share a time; their IDs distinguish
                     # them, just as in read_plan.writing().
-                    key = str(name) + str(setting_id) if group == "plan" else str(group) + str(name)
+                    key = f"{name!s}{setting_id!s}" if group == "plan" else f"{group!s}{name!s}"
                     if key not in keys:
                         cursor.execute(
                             "INSERT INTO settings (id, group1, nam1, wert1, wert2) VALUES (?, ?, ?, ?, ?)",

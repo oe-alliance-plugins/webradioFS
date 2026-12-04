@@ -1,22 +1,26 @@
-# -*- coding: utf-8 -*-
+# PYTHON IMPORTS
 from html import escape
-import os
-import random
+from os import makedirs
+from os.path import normpath, dirname, join, splitext, basename, isfile
+from random import shuffle
+from twisted.web import resource
 from urllib.parse import quote
 
-import Screens.Standby
+# ENIGMA2 IMPORTS
 from Components.VolumeControl import VolumeControl
-from Tools.Directories import copyfile
 from enigma import eDVBVolumecontrol, eTimer
-from twisted.web import resource
+from Screens.Standby import inStandby
+from Tools.Directories import copyfile
 
-from . import _, __version__
+# PLUGIN IMPORTS
+from . import plugin, webradioFS as wbr, __version__, _
+from .plugin import restarter2, list_play
 from .wbrfs_funct import read_einzeln
+from .webradioFS import file_list2
 
 fp = read_einzeln().reading(
     (("audiofiles", "audiopath"), ("audiofiles", "save_random"), ("opt", "audiofiles"), ("prog", "DPKG"))
 )
-
 audiopath = fp[0]
 save_random = fp[1]
 audiofiles = fp[2]
@@ -27,18 +31,14 @@ except Exception:
 
 
 def run_webradioFS(session=None):
-    from .plugin import restarter2
-
     return restarter2()
 
 
-def _s(value):
-    # backend lists may contain bytes
+def _s(value):  # backend lists may contain bytes
     return value.decode("utf-8", "replace") if isinstance(value, bytes) else str(value)
 
 
-def playlist_read(playlist):
-    # returns [length, title, path] entries of an extended m3u file
+def playlist_read(playlist):  # returns [length, title, path] entries of an extended m3u file
     pl = []
     try:
         with open(playlist, encoding="utf-8", errors="replace") as f:
@@ -53,8 +53,8 @@ def playlist_read(playlist):
                     if len(sp) == 2:
                         length, title = sp[0].strip(), sp[1].strip()
                 elif not line.startswith("#"):
-                    path = line if line.startswith("/") else os.path.normpath(os.path.join(os.path.dirname(playlist), line))
-                    pl.append([length, title or os.path.splitext(os.path.basename(line))[0], path])
+                    path = line if line.startswith("/") else normpath(join(dirname(playlist), line))
+                    pl.append([length, title or splitext(basename(line))[0], path])
                     title = None
                     length = "-1"
     except OSError:
@@ -103,10 +103,12 @@ class webradioFSweb(resource.Resource):
             self.check_timer_conn = self.check_timer.timeout.connect(self.action)
         else:
             self.check_timer.callback.append(self.action)
-        os.makedirs("/etc/ConfFS", exist_ok=True)
-        open("/tmp/wbrfs_playlist", "a").close()
+        makedirs("/etc/ConfFS", exist_ok=True)
+        with open("/tmp/wbrfs_playlist", "a"):
+            pass
         for i in range(5):
-            open(f"/etc/ConfFS/playlist{i + 1}.m3u", "a").close()
+            with open(f"/etc/ConfFS/playlist{i + 1}.m3u", "a"):
+                pass
 
     def render_GET(self, request):
         return self.action(request).encode("utf-8")
@@ -125,8 +127,7 @@ class webradioFSweb(resource.Resource):
     def _info(self):
         return self.l4l_info or {}
 
-    def _add_entries(self, f, items):
-        # items: (title, path) pairs
+    def _add_entries(self, f, items):  # items: (title, path) pairs
         for title, path in items:
             if not title.endswith(".m3u"):
                 f.write(f"#EXTINF:-1,{title}\n{path}\n")
@@ -134,14 +135,12 @@ class webradioFSweb(resource.Resource):
     def _shuffle(self, items):
         items = list(items)
         if str(save_random) == "True" or save_random == "random":
-            random.shuffle(items)
+            shuffle(items)
         return items
 
     def _handle_add(self, add):
-        from .webradioFS import file_list2
-
         prefix = ""
-        if os.path.isfile(self.playlistfile):
+        if isfile(self.playlistfile):
             with open(self.playlistfile, encoding="utf-8", errors="replace") as f:
                 lines = f.readlines()
             if not lines:
@@ -166,10 +165,11 @@ class webradioFSweb(resource.Resource):
                         self._add_entries(f, [(_s(x[0]), _s(x[1])) for x in nliste])
 
     def _handle_del(self, entf):
-        if not os.path.isfile(self.playlistfile):
+        if not isfile(self.playlistfile):
             return
         if entf == "1":
-            open(self.playlistfile, "w").close()
+            with open(self.playlistfile, "w"):
+                pass
             return
         entries = playlist_read(self.playlistfile)
         if entf.startswith("i:") and entf[2:].isdigit():
@@ -181,13 +181,9 @@ class webradioFSweb(resource.Resource):
             return
         playlist_write(self.playlistfile, entries)
         if self.sel_fav.startswith(_("Playlist")):
-            from .plugin import list_play
-
             list_play((self.akt_Play_nr, self.playlistfile))
 
     def _handle_stream(self, stream):
-        from . import plugin
-
         if stream.endswith("/"):
             plugin.playdir2(stream)
         elif stream.endswith(".m3u"):
@@ -198,13 +194,11 @@ class webradioFSweb(resource.Resource):
             plugin.umschalt(stream)
             self.stream = stream
             if stream.startswith("/"):
-                self.searchdir = os.path.dirname(stream)
+                self.searchdir = dirname(stream)
             elif stream.startswith(".."):
                 self.searchdir = audiopath
 
     def _handle_command(self, command, running):
-        from . import plugin
-
         self.akt_time = "5"
         if command == "starten":
             if not running:
@@ -215,23 +209,20 @@ class webradioFSweb(resource.Resource):
             self.l4l_info = None
             self.search_on = None
             plugin.abschalt()
-        elif command == "box_on" and Screens.Standby.inStandby:
+        elif command == "box_on" and inStandby:
             self.l4l_info = None
             plugin.standby_toggle(self)
-        elif command == "play_in_standby" and Screens.Standby.inStandby:
+        elif command == "play_in_standby" and inStandby:
             self.l4l_info = None
             plugin.play_in_standby(self)
 
     def _handle_args(self, args, running):
-        from . import plugin
-
         if "list_num" in args:
             self.playlist = args["list_num"]
         if self.playlist == "0":
             self.playlistfile = "/tmp/wbrfs_playlist"
         else:
             self.playlistfile = f"/etc/ConfFS/playlist{self.playlist}.m3u"
-
         self.fav = None
         if "vol0.y" in args:
             self.vol_set("mute")
@@ -271,8 +262,6 @@ class webradioFSweb(resource.Resource):
         elif "clear" in args:
             self.findliste = []
         elif "search" in args:
-            from .webradioFS import file_list2
-
             art = args.get("art", "")
             sdir = args.get("sdir", "")
             text = args.get("searchtxt", "").strip().lower()
@@ -284,13 +273,13 @@ class webradioFSweb(resource.Resource):
         self.akt_time = "5"
 
     def action(self, req=None):
-        from . import plugin, webradioFS as wbr
-
         running = plugin.running
         self.check_timer.stop()
         if req is not None:
             req.setHeader("Content-type", "text/html; charset=UTF-8")
-            args = {k.decode("utf-8", "ignore"): v[0].decode("utf-8", "replace") for k, v in (req.args or {}).items() if v}
+            args = {
+                k.decode("utf-8", "ignore"): v[0].decode("utf-8", "replace") for k, v in (req.args or {}).items() if v
+            }
             if args:
                 self._handle_args(args, running)
             else:
@@ -316,10 +305,12 @@ class webradioFSweb(resource.Resource):
                 self.l4l_info = None
             info = self._info()
             if l4l:
-                if info.get("Logo", "") and os.path.isfile(info.get("Logo", "")):
+                if info.get("Logo", "") and isfile(info.get("Logo", "")):
                     logo = info["Logo"]
+                    from Tools.Directories import resolveFilename, SCOPE_PLUGINS
+
                     try:
-                        copyfile(logo, "/usr/lib/enigma2/python/Plugins/Extensions/webradioFS/data/logo.png")
+                        copyfile(logo, resolveFilename(SCOPE_PLUGINS, "Extensions/webradioFS/data/logo.png"))
                     except Exception:
                         logo = None
                 if info.get("Station", ""):
@@ -343,8 +334,14 @@ class webradioFSweb(resource.Resource):
             f'<link rel="shortcut icon" href="{IMG}favicon.ico">',
             "<title>webradioFS-webinterface</title>",
             "<style>",
-            f'div.line{{border:0;background-image:url("{IMG}webif_line.png");background-repeat:no-repeat;width:640px;height:10px}}',
-            "div.fsb{position:relative;left:420px;top:-23px;border:1px solid #000;background-color:#8A8A8A;width:150px;height:6px;padding:1px}",
+            (
+                f'div.line{{border:0;background-image:url("{IMG}webif_line.png");'
+                "background-repeat:no-repeat;width:640px;height:10px}}"
+            ),
+            (
+                "div.fsb{position:relative;left:420px;top:-23px;border:1px solid #000;"
+                "background-color:#8A8A8A;width:150px;height:6px;padding:1px}"
+            ),
             f"div.fortschritt{{background-color:{color};height:6px;width:{int(volume)}%}}",
             "</style>",
             '<script>function load(){window.location.replace("../webradiofs");}</script>',
@@ -357,11 +354,18 @@ class webradioFSweb(resource.Resource):
             h.append('<body bgcolor="#666666" text="#FFFFFF">')
         h.append('<div style="width:100%">')
         h.append(f'<div style="width:600px;{BGR}">')
-        h.append(f'<table width="600"><tr><td colspan="3" style="text-align:center"><br><img border="0" src="{IMG}webif.png"></td></tr>')
-        h.append(f'<tr><td width="200"></td><td width="200" style="text-align:center;vertical-align:bottom"><b><i>Version: {escape(__version__)}</i></b></td></tr></table>')
+        h.append(
+            '<table width="600"><tr><td colspan="3" style="text-align:center">'
+            f'<br><img border="0" src="{IMG}webif.png"></td></tr>'
+        )
+        h.append(
+            '<tr><td width="200"></td><td width="200" '
+            'style="text-align:center;vertical-align:bottom"><b><i>Version: '
+            f"{escape(__version__)}</i></b></td></tr></table>"
+        )
         h.append('<div class="line"></div></div>')
         h.append(f'<div style="font-size:1.4em;width:600px;text-align:center;{BGR}">')
-        if Screens.Standby.inStandby:
+        if inStandby:
             h.append("<span><b>Box in standby....</b></span><br><br>")
             h.append(self._button("box_on", _("toggle standby"), "green", 314))
             h.append('<span><br></span><div class="line"></div>')
@@ -372,11 +376,14 @@ class webradioFSweb(resource.Resource):
             else:
                 h.append(self._button("stoppen", _("exit webradioFS"), "red", 313))
             h.append("</div>")
-            h.append('<div style="height:55px;padding-right:30px;text-align:right"><div style="height:46px;padding-top:5px">')
+            h.append(
+                '<div style="height:55px;padding-right:30px;text-align:right"><div style="height:46px;padding-top:5px">'
+            )
             h.append(
                 '<form method="post">'
                 f'<input name="vol0" aria-label="{escape(_("Mute"))}" type="image" src="{IMG}mute.png">&nbsp;&nbsp;'
-                f'<input name="volm" aria-label="{escape(_("Volume Down"))}" type="image" src="{IMG}Leise.png">&nbsp;&nbsp;'
+                f'<input name="volm" aria-label="{escape(_("Volume Down"))}" '
+                f'type="image" src="{IMG}Leise.png">&nbsp;&nbsp;'
                 f'<input name="volp" aria-label="{escape(_("Volume Up"))}" type="image" src="{IMG}Laut.png"></form>'
             )
             h.append('<div class="fsb"><div class="fortschritt"></div></div></div></div>')
@@ -391,7 +398,10 @@ class webradioFSweb(resource.Resource):
             if len(self.liste1) and running and not no_found:
                 self._render_list(h, stream)
             elif self.sel_fav == _("No group selected") and running:
-                h.append(f'<div style="font-size:1.4em;text-align:center;height:50px;width:600px">{escape(_("save in favorites for all functions"))}...</div>')
+                h.append(
+                    '<div style="font-size:1.4em;text-align:center;height:50px;width:600px">'
+                    f"{escape(_('save in favorites for all functions'))}...</div>"
+                )
         h.append("</div></div></body></html>")
         return "\n".join(h)
 
@@ -436,26 +446,36 @@ class webradioFSweb(resource.Resource):
                 h.append(f"<b>{escape(_('Group:'))}</b> {escape(fav_info)}<br>")
                 self.sel_fav = fav_info
             d1 = info.get("Station", "")
-            dir2 = os.path.dirname(d1).split("/")
+            dir2 = dirname(d1).split("/")
             dir2 = f"... /{dir2[-2]}/{dir2[-1]}" if len(dir2) > 2 else d1
             h.append(f"<b>Dir:</b> {escape(dir2)}<br><b>Typ:</b> {escape(info.get('art', ''))}")
             if info.get("Len", ""):
                 h.append(f"<br><b>Len:</b> {escape(str(info['Len']))}")
         h.append("</nobr></div>")
-        h.append(f'<div align="right" style="float:left;text-align:right"><img border="0" src="{"/webradiofs/data/logo.png" if logo else IMG + "webif_logo.png"}"></div>')
+        logo_src = "/webradiofs/data/logo.png" if logo else f"{IMG:s}webif_logo.png"
+        h.append(f'<div align="right" style="float:left;text-align:right"><img border="0" src="{logo_src}"></div>')
         h.append('<div style="clear:left"></div>')
         if info.get("akt_txt", ""):
             shown = info["akt_txt"] if info.get("art", "") != "dir" else text
-            h.append(f'<div align="center" style="width:600px;{BGR}"><span style="color:#E0FFFF;font-size:1.2em">{escape(shown)}</span></div>')
+            h.append(
+                f'<div align="center" style="width:600px;{BGR}">'
+                f'<span style="color:#E0FFFF;font-size:1.2em">{escape(shown)}</span></div>'
+            )
         h.append('<div class="line"></div>')
 
     def _render_groups(self, h):
         if self.fav:
             self.sel_fav = self.fav
         no_found = self.sel_fav == _("No group selected")
-        h.append(f'<div style="font-size:1.4em;text-align:left;height:50px;padding-left:10px;padding-top:10px;width:100%;{BGR}">')
+        h.append(
+            '<div style="font-size:1.4em;text-align:left;height:50px;'
+            f'padding-left:10px;padding-top:10px;width:100%;{BGR}">'
+        )
         h.append('<form name="group" autocomplete="off" method="GET">')
-        h.append(f'{escape(_("Group:"))} <select name="fav" onchange="this.form.submit()" style="background-color:#99CCFF;font-size:1em">')
+        h.append(
+            f'{escape(_("Group:"))} <select name="fav" onchange="this.form.submit()" '
+            'style="background-color:#99CCFF;font-size:1em">'
+        )
         h.append(f'<option selected="selected">{escape(self.sel_fav)}</option>')
         seen = []
         for x in self.fav_list:
@@ -472,7 +492,10 @@ class webradioFSweb(resource.Resource):
         icon = "pic_ok.png"
         if x[0] == stream or (int(x[4]) > 29 and info.get("Station", "") == x[1]):
             icon = "pic_play.png"
-            rec_html = f'</td><td width="35"><a href="?list_play=rec"><img src="{IMG}webifrec.png" width="28" height="28" border="0" alt="Stop"></a>'
+            rec_html = (
+                f'</td><td width="35"><a href="?list_play=rec"><img src="{IMG}webifrec.png" '
+                'width="28" height="28" border="0" alt="Stop"></a>'
+            )
         elif kind == "Dir1":
             self.searchdir = x[2]
             icon = "up.png"
@@ -497,21 +520,24 @@ class webradioFSweb(resource.Resource):
                 continue
             rec_html = '</td><td width="35">&nbsp;&nbsp;'
             if x[7] == "Dir":
-                h.append(f'<tr><td width="30"><a href="?playdir={quote(x[1])}" {LINK}><img border="0" src="{IMG}dir.png"></a>')
+                h.append(
+                    f'<tr><td width="30"><a href="?playdir={quote(x[1])}" {LINK}>'
+                    f'<img border="0" src="{IMG}dir.png"></a>'
+                )
             else:
                 icon, rec_html = self._row_icon(x, stream, rec_html)
                 h.append(f'<tr><td width="30"><img border="0" src="{IMG}{icon}">')
             if x[7] in ("Dir", "Files"):
                 stra = quote(f"{x[0]};.;{x[1]};.;{x[7]}")
                 if x[1].endswith(".m3u") or str(self.playlist) == "7":
-                    if info.get("art", "") == _("file") and x[0] == os.path.basename(self.playlistfile):
+                    if info.get("art", "") == _("file") and x[0] == basename(self.playlistfile):
                         h.append(f'</td><td width="35"><img border="0" src="{IMG}pic_play.png">')
                     else:
                         h.append('</td><td width="35">&nbsp;')
                 elif not self.sel_fav.startswith(_("Playlist")):
                     h.append(f'</td><td width="35">&nbsp;<a href="?add={stra}" {ADD}>add</a>')
                 else:
-                    h.append(f'</td><td width="35">&nbsp;<a href="?entf={quote("p:" + x[1])}" {ADD}>del</a>')
+                    h.append(f'</td><td width="35">&nbsp;<a href="?entf={quote(f"p:{x[1]:s}")}" {ADD}>del</a>')
             else:
                 h.append(rec_html)
             name = escape(x[0])
@@ -535,17 +561,27 @@ class webradioFSweb(resource.Resource):
         info = self._info()
         h.append(f'<div style="width:600px;{BGR}">')
         if info.get("liste") and self.searchdir and info.get("liste") == _("My files"):
-            h.append(f'<div style="font-size:1.4em;text-align:center;{BGR}"><a style="font-size:1.2em;color:#6495ED" href="?search_on=1">search</a>')
-            h.append(f'<form method="GET"><input type="hidden" name="sdir" value="{escape(self.searchdir, quote=True)}">')
-            h.append(f'<table style="width:100%"><tr><td colspan="3" align="left">in: {escape(self.searchdir)}</td></tr><tr><td></td><td>')
+            h.append(
+                f'<div style="font-size:1.4em;text-align:center;{BGR}">'
+                '<a style="font-size:1.2em;color:#6495ED" href="?search_on=1">search</a>'
+            )
+            h.append(
+                f'<form method="GET"><input type="hidden" name="sdir" value="{escape(self.searchdir, quote=True)}">'
+            )
+            h.append(
+                '<table style="width:100%"><tr><td colspan="3" align="left">'
+                f"in: {escape(self.searchdir)}</td></tr><tr><td></td><td>"
+            )
             for label, art in (("Files", "fi"), ("Folder", "fo"), ("Files+Folder", "fifo")):
                 chk = ' checked="checked"' if art == self.search_art else ""
                 h.append(f'<input type="radio" name="art" value="{art}"{chk}> {label}')
             h.append('</td><td align="right"><input type="submit" name="clear" value="clear list"></td></tr><tr>')
             h.append(
-                '<td style="font-size:1.2em">Search term: </td><td><input style="font-size:1.4em;background-color:#99CCFF" '
+                '<td style="font-size:1.2em">Search term: </td><td>'
+                '<input style="font-size:1.4em;background-color:#99CCFF" '
                 'name="searchtxt" type="text" size="26" maxlength="50"></td>'
-                '<td align="right"><input type="submit" name="search" value="Start">&nbsp;&nbsp;</td></tr></table></form>'
+                '<td align="right"><input type="submit" name="search" value="Start">'
+                "&nbsp;&nbsp;</td></tr></table></form>"
             )
             if self.findliste:
                 h.append('<div class="line"></div>')
@@ -583,14 +619,20 @@ class webradioFSweb(resource.Resource):
                 color = "green" if playlist_read(path) else "#ffffff"
             label = " temp " if i == 0 else str(i)
             h.append(
-                f'&nbsp;&nbsp;&nbsp;&nbsp;<a href="?list_num={i}" style="color:{color};text-decoration:none;font-size:1.4em">{u1}{label}{u2}</a>'
+                f'&nbsp;&nbsp;&nbsp;&nbsp;<a href="?list_num={i}" '
+                f'style="color:{color};text-decoration:none;font-size:1.4em">'
+                f"{u1}{label}{u2}</a>"
             )
         h.append(
-            f'&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<a href="?list_play={int(self.playlist) + 1}"><img src="{IMG}lPlay.png" width="28" height="28" border="0" alt="Play"></a>'
-            f'&nbsp;&nbsp;&nbsp;&nbsp;<a href="?list_play=stop"><img src="{IMG}lStop.png" width="28" height="28" border="0" alt="Stop"></a></div>'
+            f'&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<a href="?list_play={int(self.playlist) + 1}">'
+            f'<img src="{IMG}lPlay.png" width="28" height="28" border="0" alt="Play"></a>'
+            f'&nbsp;&nbsp;&nbsp;&nbsp;<a href="?list_play=stop">'
+            f'<img src="{IMG}lStop.png" width="28" height="28" border="0" alt="Stop"></a></div>'
         )
         h.append('<div class="line"></div>')
-        if self.fav == _("Playing from *.m3u") or (os.path.isfile(self.playlistfile) and f"{_('Playlist')} {akt_list}" != self.sel_fav):
+        if self.fav == _("Playing from *.m3u") or (
+            isfile(self.playlistfile) and f"{_('Playlist')} {akt_list}" != self.sel_fav
+        ):
             entries = playlist_read(self.playlistfile)
             if entries:
                 info = self._info()
@@ -611,5 +653,8 @@ class webradioFSweb(resource.Resource):
             else:
                 name = "temp" if self.playlist == "0" else self.playlist
                 msg = _("contains no audio files\nor is incorrectly formatted").replace("\n", "<br>")
-                h.append(f'<div style="font-size:1.4em;text-align:center;height:50px;width:600px">{escape(_("Playlist"))} {name} {msg}</div>')
+                h.append(
+                    '<div style="font-size:1.4em;text-align:center;height:50px;width:600px">'
+                    f"{escape(_('Playlist'))} {name} {msg}</div>"
+                )
             h.append('<div class="line"></div>')

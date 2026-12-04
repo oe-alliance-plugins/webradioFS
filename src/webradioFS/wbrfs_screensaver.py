@@ -1,61 +1,65 @@
-# -*- coding: utf-8 -*-
-from Screens.MessageBox import MessageBox
-from Screens.Screen import Screen
+# PYTHON IMPORTS
+from random import shuffle
+
+# ENIGMA2 IMPORTS
 from Components.AVSwitch import AVSwitch
 from Components.Label import Label
-from Components.Sources.StaticText import StaticText
 from Components.Pixmap import Pixmap
+from Components.Sources.StaticText import StaticText
+from enigma import ePicLoad, eTimer, getDesktop
+from Screens.MessageBox import MessageBox
+from Screens.Screen import Screen
 
-from enigma import eTimer, ePicLoad, getDesktop
-import random
-
-########################################################
+# PLUGIN IMPORTS
+from . import _
 
 
 class wbrfs_diashow(Screen):
     def __init__(self, session, filelist, art, sets, dpkg):
         self.filelist = filelist
         if art == "slideshow_random":
-            self.art = 'Random'
-            random.shuffle(self.filelist)
+            self.art = "Random"
+            shuffle(self.filelist)
         else:
-            self.art = 'Sorted'
+            self.art = "Sorted"
             self.filelist.sort(key=lambda x: "".join(x[1]).lower())
         self.index = 0  # index
         self.akt_index = 0  # index
-
         self.textcolor = str(sets["color"])
         if not self.textcolor.startswith("#"):
-            self.textcolor = "#" + self.textcolor  # "#FFFFFF"
+            self.textcolor = f"#{self.textcolor:s}"  # "#FFFFFF"
         if len(self.textcolor) != 7 and len(self.textcolor) != 9:
             self.textcolor = "#FFFFFF"
-
         self.bgcolor = str(sets["bgcolor"])
         if not self.bgcolor.startswith("#"):
-            self.bgcolor = "#" + self.bgcolor  # "#FFFFFF"
+            self.bgcolor = f"#{self.bgcolor:s}"  # "#FFFFFF"
         if len(self.bgcolor) != 7 and len(self.bgcolor) != 9:
             self.textcolor = "#000000"
-
         self.slidetime = sets["slideshow_time"]
         self.txt = False  # i_line
         space = sets["slideshow_space"]
-        #self.sTitle=""
+        # self.sTitle=""
         self.slideshow = 1
-        #self.onChangedEntry = []
-        #self.selectionChanged()
-
+        # self.onChangedEntry = []
+        # self.selectionChanged()
         size_w = getDesktop(0).size().width()
         size_h = getDesktop(0).size().height()
-        self.skin = "<screen position=\"0,0\" zPosition=\"5\" size=\"" + str(size_w) + "," + str(size_h) + "\" flags=\"wfNoBorder\" > \
-            <eLabel position=\"0,0\" size=\"" + str(size_w) + "," + str(size_h) + "\" backgroundColor=\"" + self.bgcolor + "\" /><widget name=\"pic\" zPosition=\"1\" position=\"" + str(space) + "," + str(space) + "\" size=\"" + str(size_w - (space * 2)) + "," + str(size_h - (space * 2)) + "\" alphatest=\"on\" /> \
-            <widget name=\"point\" position=\"" + str(space + 5) + "," + str(space + 2) + "\" size=\"20,20\" zPosition=\"1\" pixmap=\"skin_default/icons/record.png\" alphatest=\"on\" /> \
-            <widget name=\"play_icon\" position=\"" + str(space + 25) + "," + str(space + 2) + "\" size=\"20,20\" zPosition=\"1\" pixmap=\"skin_default/icons/ico_mp_play.png\"  alphatest=\"on\" /> \
-            <widget name=\"pause_icon\" position=\"" + str(space + 25) + "," + str(space + 2) + "\" size=\"20,20\" zPosition=\"1\" pixmap=\"skin_default/icons/ico_mp_pause.png\"  alphatest=\"on\" /> \
-            <widget name=\"rs\" position=\"" + str(space + 50) + "," + str(space + 2) + "\" size=\"20,20\" zPosition=\"1\" font=\"Regular;20\" halign=\"left\" foregroundColor=\"" + self.textcolor + "\" transparent=\"1\" /> \
-            <widget source=\"file\" render=\"Label\" position=\"" + str(space + 70) + "," + str(space) + "\" zPosition=\"1\" size=\"" + str(size_w - (space * 2) - 50) + ",25\" font=\"Regular;20\" halign=\"left\" foregroundColor=\"" + self.textcolor + "\"  noWrap=\"1\" transparent=\"1\" /> </screen>"
-
+        self.skin = f"""<screen position="0,0" zPosition="5" size="{size_w},{size_h}" flags="wfNoBorder" > \
+			<eLabel position="0,0" size="{size_w},{size_h}" backgroundColor="{self.bgcolor}" />
+			<widget name="pic" zPosition="1" position="{space},{space}"
+				size="{size_w - (space * 2)},{size_h - (space * 2)}" alphatest="on" /> \
+			<widget name="point" position="{space + 5},{space + 2}" size="20,20" zPosition="1"
+				pixmap="skin_default/icons/record.png" alphatest="on" /> \
+			<widget name="play_icon" position="{space + 25},{space + 2}" size="20,20" zPosition="1"
+				pixmap="skin_default/icons/ico_mp_play.png" alphatest="on" /> \
+			<widget name="pause_icon" position="{space + 25},{space + 2}" size="20,20" zPosition="1"
+				pixmap="skin_default/icons/ico_mp_pause.png" alphatest="on" /> \
+			<widget name="rs" position="{space + 50},{space + 2}" size="20,20" zPosition="1"
+				font="Regular;20" halign="left" foregroundColor="{self.textcolor}" transparent="1" /> \
+			<widget source="file" render="Label" position="{space + 70},{space}" zPosition="1"
+				size="{size_w - (space * 2) - 50},25" font="Regular;20" halign="left"
+				foregroundColor="{self.textcolor}" noWrap="1" transparent="1" /> </screen>"""
         Screen.__init__(self, session)
-
         self["rs"] = Label(self.art[0])
         self["point"] = Pixmap()
         self["pic"] = Pixmap()
@@ -66,22 +70,20 @@ class wbrfs_diashow(Screen):
         self.old_index = None
         self.pause = 0
         self.load = False
-        #self.txt = False
-
+        # self.txt = False
         self["file"] = StaticText(_("please wait, loading picture..."))
         self.currPic = []
         self.alt_pic = None
         self.shownow = True
         self.maxentry = len(self.filelist) - 1
-        #if  len(self.filelist) <1:
+        # if  len(self.filelist) <1:
         #    self.close(2)
-        #else:
-            #self.maxentry = len(self.filelist)-1
-
-        #if self.art=="Random":
+        # else:
+        # self.maxentry = len(self.filelist)-1
+        # if self.art=="Random":
         #        self.index = random.randint(0, self.maxentry)
         self.picload = ePicLoad()
-        #self.picload.PictureData.get().append(self.finish_decode)
+        # self.picload.PictureData.get().append(self.finish_decode)
         self.slideTimer = eTimer()
         if dpkg:
             self.picload_conn = self.picload.PictureData.connect(self.finish_decode)
@@ -89,13 +91,23 @@ class wbrfs_diashow(Screen):
         else:
             self.picload.PictureData.get().append(self.finish_decode)
             self.slideTimer.callback.append(self.slidePic)
-        #if self.maxentry >= 0:
+        # if self.maxentry >= 0:
         self.onLayoutFinish.append(self.setPicloadConf)
 
     def setPicloadConf(self):
         self.instance.setZPosition(5)
         sc = AVSwitch().getFramebufferScale()  # getScale()
-        self.picload.setPara([self["pic"].instance.size().width(), self["pic"].instance.size().height(), sc[0], sc[0], False, 1, self.bgcolor])
+        self.picload.setPara(
+            [
+                self["pic"].instance.size().width(),
+                self["pic"].instance.size().height(),
+                sc[0],
+                sc[0],
+                False,
+                1,
+                self.bgcolor,
+            ]
+        )
         if self.txt is False:
             self["file"].setText("")
         self.start_decode()
@@ -121,16 +133,16 @@ class wbrfs_diashow(Screen):
         if ptr is not None:
             text = ""
             try:
-                text = picInfo.split('\n', 1)
-                text_name = text[0].split('/')[-1]
-                text = "(" + str(self.index + 1) + "/" + str(self.maxentry + 1) + ") " + text_name
+                text = picInfo.split("\n", 1)
+                text_name = text[0].split("/")[-1]
+                text = f"({self.index + 1!s}/{self.maxentry + 1!s}) {text_name:s}"
             except Exception:
                 pass
             self.currPic = []
             self.currPic.append(text)
             self.currPic.append(self.index)
             self.currPic.append(ptr)
-            #self.currPic.append("original")
+            # self.currPic.append("original")
             self.ShowPicture()
 
     def start_decode(self):
@@ -144,9 +156,9 @@ class wbrfs_diashow(Screen):
             self.slideTimer.start(self.slidetime * 1000)
 
     def next(self):
-        #if self.art=="Random" and self.slideshow==1:
+        # if self.art=="Random" and self.slideshow==1:
         #    self.index = random.randint(0, self.maxentry)
-        #else:
+        # else:
         self.index += 1
         if self.index > self.maxentry:
             self.index = 0
@@ -163,17 +175,17 @@ class wbrfs_diashow(Screen):
         self.ShowPicture()
 
     def PlayPause(self):
-        if self.slideTimer.isActive():  #pause start
+        if self.slideTimer and self.slideTimer.isActive():  # pause start
             self.old_index = self.akt_index
             self.slideTimer.stop()
             self["play_icon"].hide()
             self["pause_icon"].show()
             self.pause = 1
         else:
-             self.Pause_end()
+            self.Pause_end()
 
     def Pause_end(self):
-        #if not self.slideTimer.isActive():self.slideTimer.start(self.slidetime*1000)
+        # if self.slideTimer and not self.slideTimer.isActive():self.slideTimer.start(self.slidetime*1000)
         if self.art == "random":
             self.txt = False
             self["file"].setText("")
@@ -195,7 +207,7 @@ class wbrfs_diashow(Screen):
 
     def prevPic(self):
         if self.load is False:
-            if self.slideTimer.isActive():
+            if self.slideTimer and self.slideTimer.isActive():
                 self.PlayPause()
             self.currPic = []
             self.prev()
@@ -204,13 +216,13 @@ class wbrfs_diashow(Screen):
 
     def nextPic(self):
         if self.load is False:
-            if self.slideTimer.isActive():
+            if self.slideTimer and self.slideTimer.isActive():
                 self.PlayPause()
             self.shownow = True
             self.ShowPicture()
 
     def go_Pic(self, index=0):
-        #self.picload.startDecode(self.filelist[index][0])
+        # self.picload.startDecode(self.filelist[index][0])
         self.next()
         self.shownow = True
         self.start_decode()
@@ -225,9 +237,9 @@ class wbrfs_diashow(Screen):
         self.slidetime_msg()
 
     def slidetime_msg(self):
-        sl_text = _("Slide Time has been changed to") + " " + str(self.slidetime) + " " + _("seconds")
+        sl_text = f"{_('Slide Time has been changed to'):s} {self.slidetime!s} {_('seconds'):s}"
         self.session.open(MessageBox, sl_text, MessageBox.TYPE_INFO, timeout=3)
-        #self.meld_screen(sl_text,"webradioFS - Info",None,20)
+        # self.meld_screen(sl_text,"webradioFS - Info",None,20)
 
     def toggle_art(self):
         if self.art == "Random":
@@ -235,7 +247,7 @@ class wbrfs_diashow(Screen):
             self.filelist.sort(key=lambda x: "".join(x[1]).lower())
         else:
             self.art = "Random"
-            random.shuffle(self.filelist)
+            shuffle(self.filelist)
             self["rs"].setText(self.art[0])
 
     def Exit(self):
