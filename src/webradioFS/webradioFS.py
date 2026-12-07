@@ -3014,7 +3014,7 @@ class WebradioFSScreen_15(Screen, InfoBarSeek, HelpableScreen, InfoBarNotificati
 	def __evUpdatedInfo(self):
 		if inStandby:
 			self.exit(True, 1)
-		elif (
+		elif self.configfile2 and (
 			self.display_art != "liste"
 			and onwbrScreenSaver is None
 			and onwbrInfoScreen is None
@@ -3040,7 +3040,7 @@ class WebradioFSScreen_15(Screen, InfoBarSeek, HelpableScreen, InfoBarNotificati
 
 	def new_event(self, remaining=""):
 		global l4l_info
-		if self.display_art != "liste" and onwbrScreenSaver is None:
+		if self.configfile2 and self.display_art != "liste" and onwbrScreenSaver is None:
 			if self.configfile2[1] == 0 or self.configfile2[1] > 29:
 				currPlay = self.session.nav.getCurrentService()
 				sTitle = ""
