@@ -2,32 +2,32 @@
 # webradioFS von shadowrider
 ###############################################################################
 
-# PYTHON IMPORTS
-#  from builtins import delattr, getattr, isinstance, len, open, round, setattr, Exception, ImportError, OSError, RuntimeError, UnicodeDecodeError, ValueError, bool, float, int, set, str, tuple
 from configparser import ConfigParser
 from datetime import date, datetime, timedelta
-from os import access, chdir, listdir, makedirs, mkdir, remove, rename, rmdir, unlink, walk, X_OK
-from os.path import exists, dirname, isfile, isdir, getmtime, join, getsize, normcase, basename, normpath, abspath, splitext
+from os import X_OK, access, chdir, listdir, makedirs, mkdir, remove, rename, rmdir, unlink, walk
+from os.path import abspath, basename, dirname, exists, getmtime, getsize, isdir, isfile, join, normcase, normpath, splitext
 from random import randint, shuffle
 from re import findall, search, sub
-from requests import get, head
 from shutil import disk_usage, rmtree
 from socket import setdefaulttimeout
 from sqlite3 import dbapi2 as sqlite
 from subprocess import CalledProcessError, run
 from sys import setrecursionlimit
-from twisted.internet.reactor import callInThread
 from typing import Callable, Optional, TypedDict
 from urllib.parse import quote, quote_plus, unquote
 from xml.etree.ElementTree import parse as parse_xml
+from requests import get, head
+from twisted.internet.reactor import callInThread
 
-# ENIGMA2 IMPORTS
+from enigma import RT_HALIGN_CENTER, RT_HALIGN_LEFT, RT_VALIGN_CENTER, RT_WRAP, eActionMap, eConsoleAppContainer, eDVBVolumecontrol, eListboxPythonConfigContent, ePicLoad, ePoint, eServiceCenter, eServiceReference, eTimer, eWindowStyleManager, eWindowStyleSkinned, gFont, gRGB, getDesktop, iPlayableService, iRdsDecoder, iServiceInformation, quitMainloop  # pyright: ignore[reportMissingModuleSource]
+
+from GlobalActions import globalActionMap
+from ServiceReference import ServiceReference
 from skin import parseColor
-from enigma import eActionMap, eConsoleAppContainer, eDVBVolumecontrol, ePicLoad, ePoint, eServiceCenter, eServiceReference, eTimer, gFont, gRGB, getDesktop, iPlayableService, iRdsDecoder  # pyright: ignore[reportMissingModuleSource]
-from enigma import iServiceInformation, quitMainloop, eListboxPythonConfigContent, eWindowStyleManager, eWindowStyleSkinned, RT_HALIGN_CENTER, RT_HALIGN_LEFT, RT_VALIGN_CENTER, RT_WRAP  # pyright: ignore[reportMissingModuleSource]
+from Tools import Notifications
 from Components.ActionMap import ActionMap, HelpableActionMap, NumberActionMap
 from Components.AVSwitch import AVSwitch
-from Components.config import getConfigListEntry, NoSave, config, configfile, ConfigClock, ConfigDateTime, ConfigDirectory, ConfigInteger, ConfigLocations, ConfigNothing, ConfigSelection, ConfigSequence, ConfigSet, ConfigSubsection, ConfigText, ConfigYesNo
+from Components.config import ConfigClock, ConfigDateTime, ConfigDirectory, ConfigInteger, ConfigLocations, ConfigNothing, ConfigSelection, ConfigSequence, ConfigSet, ConfigSubsection, ConfigText, ConfigYesNo, NoSave, config, configfile, getConfigListEntry
 from Components.ConfigList import ConfigListScreen
 from Components.Input import Input
 from Components.Label import Label
@@ -36,32 +36,28 @@ from Components.ScrollLabel import ScrollLabel
 from Components.ServiceEventTracker import ServiceEventTracker
 from Components.ServicePosition import ServicePositionGauge
 from Components.Slider import Slider
-from Components.Sources.List import List
-from Components.Sources.StaticText import StaticText
 from Components.SystemInfo import SystemInfo
 from Components.VideoWindow import VideoWindow
 from Components.VolumeControl import VolumeControl
-from GlobalActions import globalActionMap
+from Components.Sources.List import List
+from Components.Sources.StaticText import StaticText
 from Screens.ChannelSelection import service_types_radio
 from Screens.ChoiceBox import ChoiceBox
-from Screens.HelpMenu import HelpableScreen, HelpMenu
+from Screens.HelpMenu import HelpMenu, HelpableScreen
 from Screens.InfoBarGenerics import InfoBarChannelSelection, InfoBarNotifications, InfoBarSeek
 from Screens.InputBox import InputBox
 from Screens.LocationBox import LocationBox
 from Screens.MessageBox import MessageBox
 from Screens.Screen import Screen
-from Screens.Standby import TryQuitMainloop, inStandby, Standby
+from Screens.Standby import Standby, TryQuitMainloop, inStandby
 from Screens.VirtualKeyBoard import VirtualKeyBoard
-from ServiceReference import ServiceReference
-from Tools import Notifications
 from Tools.BoundFunction import boundFunction
-from Tools.Directories import copyfile, fileExists, resolveFilename, pathExists, SCOPE_PLUGINS, SCOPE_CURRENT_SKIN
+from Tools.Directories import SCOPE_CURRENT_SKIN, SCOPE_PLUGINS, copyfile, fileExists, pathExists, resolveFilename
 from Tools.LoadPixmap import LoadPixmap
 
-# PLUGIN IMPORTS
 from . import _, __version__
 from .ext import ext_l4l
-from .wbrfs_funct import StreamPlayer, Streamlist, load_rf, read_einzeln, read_plan, read_settings1, wbrfs_filelist, wbrfs_message, webradioFSdisplay13, webradioFSsetDisplay, write_settings
+from .wbrfs_funct import StreamPlayer, Streamlist, fav_import, load_rf, read_einzeln, read_plan, read_settings1, wbrfs_filelist, wbrfs_message, webradioFSdisplay13, webradioFSsetDisplay, write_settings
 from .wbrfsmenu import groups_13, menu_13
 
 
@@ -556,6 +552,7 @@ class WebradioFSScreen_15(Screen, InfoBarSeek, HelpableScreen, InfoBarNotificati
 			myfav_file = join(sets_grund["favpath"], "webradioFS_favs.db")
 		else:
 			myfav_file = "/etc/ConfFS/webradioFS_favs.db"
+		fav_import().imp2(myfav_file)
 		self.connection = sqlite.connect(myfav_file)
 		self.connection.text_factory = str
 		if str(sets_audiofiles["sort"]) == "True":
@@ -5879,7 +5876,7 @@ class WebradioFSScreen_15(Screen, InfoBarSeek, HelpableScreen, InfoBarNotificati
 
 	def chillmodus(self, args=None):
 		global offtimer
-		if self.rec_list or (self.fav_list and self.configfile2[1] != 30):
+		if not self.configfile2 or self.rec_list or (self.fav_list and self.configfile2[1] != 30):
 			return
 		elif self.e_help == "on":
 			if self.versionsalter > 1:

@@ -1,5 +1,18 @@
-# PYTHON IMPORTS
 from datetime import datetime, timedelta
+from os import chmod, listdir, path, remove, stat
+from os.path import exists
+from socket import setdefaulttimeout, timeout
+from sqlite3 import dbapi2 as sqlite
+from subprocess import run
+from typing import Literal
+from urllib.error import HTTPError, URLError
+from urllib.parse import quote
+from urllib.request import Request, urlopen
+
+try:
+	from tarfile import open as open_tarfile
+except ImportError:
+	open_tarfile = None
 
 try:
 	from mutagen.easyid3 import EasyID3
@@ -13,28 +26,13 @@ try:
 except ImportError:
 	mutagen = None
 	EasyID3 = EasyMP4 = FLAC = ID3 = MP3 = OggVorbis = None
-from os import chmod, listdir, path, remove, stat
-from os.path import exists
+
+from enigma import RT_HALIGN_LEFT, RT_VALIGN_CENTER, eConsoleAppContainer, eListboxPythonConfigContent, eListboxPythonMultiContent, ePicLoad, ePoint, eServiceReference, eSize, eTimer, eWindowStyleManager, eWindowStyleSkinned, quitMainloop
+
 from skin import parseColor
-from socket import setdefaulttimeout, timeout
-from sqlite3 import dbapi2 as sqlite
-from subprocess import run
-from typing import Literal
-
-try:
-	from tarfile import open as open_tarfile
-except ImportError:
-	open_tarfile = None
-from urllib.error import HTTPError, URLError
-from urllib.parse import quote
-from urllib.request import Request, urlopen
-
-# ENIGMA2 IMPORTS
-from enigma import eConsoleAppContainer, eWindowStyleManager, eWindowStyleSkinned, eListboxPythonConfigContent, eListboxPythonMultiContent, ePicLoad, ePoint, eSize, eTimer, eServiceReference, quitMainloop, RT_HALIGN_LEFT, RT_VALIGN_CENTER
 from Components.ActionMap import ActionMap
 from Components.AVSwitch import AVSwitch
-from Components.config import ConfigInteger, ConfigSelection, ConfigYesNo, NoSave
-from Components.config import getConfigListEntry
+from Components.config import ConfigInteger, ConfigSelection, ConfigYesNo, NoSave, getConfigListEntry
 from Components.ConfigList import ConfigListScreen
 from Components.FileList import FileList
 from Components.Label import Label
@@ -46,10 +44,10 @@ from Screens.ChoiceBox import ChoiceBox
 from Screens.LocationBox import LocationBox
 from Screens.MessageBox import MessageBox
 from Screens.Screen import Screen
-from Tools.Directories import copyfile, fileExists, pathExists, resolveFilename, SCOPE_PLUGINS
+from Tools.Directories import SCOPE_PLUGINS, copyfile, fileExists, pathExists, resolveFilename
 
-# PLUGIN IMPORTS
 from . import _
+
 
 set_file = "/etc/ConfFS/webradioFS_sets.db"
 plugin_path = resolveFilename(SCOPE_PLUGINS, "Extensions/webradioFS")
@@ -1798,35 +1796,36 @@ class tag_read:
 
 
 class fav_import:
-	def imp2(self):
+	def imp2(self, databasePath=None):
 		read_settings1().reading(("prog", ""))
-		z = None
-		from sqlite3 import dbapi2 as sqlite
-
-		db_exists = False
-		if path.exists(myfav_file) and path.getsize(myfav_file) > 5300:
-			db_exists = True
-		else:
-			connection = sqlite.connect(myfav_file)
-			connection.text_factory = str
+		connection = sqlite.connect(myfav_file if databasePath is None else databasePath)
+		try:
 			cursor = connection.cursor()
-			if not db_exists:
-				cursor.execute(
-					"CREATE TABLE IF NOT EXISTS streams "
-					"(stream_id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, "
-					"descrip TEXT, url TEXT, typ TEXT, genre2 TEXT, defekt INTEGER, bitrate INTEGER, "
-					"genre TEXT, volume INTEGER, uploader TEXT, rec INTEGER, zuv TEXT, picon INTEGER, "
-					"group1 INTEGER, sscr TEXT);"
-				)
-				cursor.execute(
-					"CREATE TABLE IF NOT EXISTS groups "
-					"(group_id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT, group1 TEXT NOT NULL UNIQUE);"
-				)
-				cursor.execute('INSERT OR IGNORE INTO groups (group1) VALUES("Standard");')
+			try:
+				# Initialize the schema atomically, including files left empty by an earlier start.
+				cursor.execute("BEGIN")
+				cursor.execute("SELECT name FROM sqlite_master WHERE type = 'table'")
+				tables = {x[0] for x in cursor}
+				if "streams" not in tables:
+					cursor.execute(
+						"CREATE TABLE IF NOT EXISTS streams "
+						"(stream_id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, "
+						"descrip TEXT, url TEXT, typ TEXT, genre2 TEXT, defekt INTEGER, bitrate INTEGER, "
+						"genre TEXT, volume INTEGER, uploader TEXT, rec INTEGER, zuv TEXT, picon INTEGER, "
+						"group1 INTEGER, sscr TEXT);"
+					)
+				if "groups" not in tables:
+					cursor.execute(
+						"CREATE TABLE IF NOT EXISTS groups "
+						"(group_id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT, group1 TEXT NOT NULL UNIQUE);"
+					)
+					cursor.execute('INSERT INTO groups (group1) VALUES("Standard");')
 				connection.commit()
-			cursor.close()
+			finally:
+				cursor.close()
+		finally:
 			connection.close()
-			return z
+		return None
 
 
 class fav_import3:
